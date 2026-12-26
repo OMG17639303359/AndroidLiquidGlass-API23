@@ -6,6 +6,15 @@ A fork of [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGla
 
 **中文说明见下方 [中文说明](#中文说明)。**
 
+## Screenshots / 宣传图
+
+| | | |
+| --- | --- | --- |
+| ![Buttons](artworks/02-buttons.jpg) | ![Toggle](artworks/04-toggle-on.jpg) | ![Slider](artworks/05-slider.jpg) |
+| ![Dialog](artworks/08-dialog.jpg) | ![Magnifier toolbar](artworks/17-magnifier-toolbar.jpg) | ![Glass playground](artworks/10-glass-playground.jpg) |
+
+More demo screenshots are in [`artworks/`](artworks/) (home, bottom tabs, lock screen, progressive blur, adaptive luminance, magnifier lens, etc.).
+
 ---
 
 ## English
