@@ -21,6 +21,7 @@ A fork of [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGla
 - **3D toggles and sliders**: glass lens, ambient highlight, inner shadow and soft drop shadow are visible even at rest, with a vertical white-to-light-gray surface gradient.
 - **Global background switch**: on the home page, top-right “打开全局同背景” (Use same background globally) glass toggle launches the system photo picker; the chosen image becomes the background of the home page and every demo page. Turning it off restores per-page backgrounds.
 - **Signed for Android 6+**: APK is signed with v1 (JAR) + v2 + v3 schemes.
+- **App identity**: display name `AndroidLiquidGlass-API23`, applicationId `com.androidliquidglass.api23` — it installs alongside the upstream `com.kyant.backdrop.catalog` app.
 
 ### Compatibility
 
@@ -80,6 +81,7 @@ Based on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlas
 - **开关/滑块立体感**：静止状态保留玻璃折射 + 景深、环境高光、内阴影和柔和投影，白色圆钮改为上白下浅灰渐变。
 - **放大镜页自管编辑器**：可见文字为纯 `BasicText`，隐藏的 1dp `BasicTextField` 只负责接收输入法；支持点击定位光标、双击选词、长按拖选、可拖动蓝色光标、自绘选区高亮、自绘液态玻璃放大镜、自绘**液态玻璃选区工具条**（剪切 / 复制 / 粘贴 / 全选）。安卓原生放大镜、原生 ActionMode 蓝条与选区手柄从根源上不会出现。
 - **主页面全局同背景开关**：右上角「打开全局同背景」液态玻璃开关，打开后弹出系统图片选择器，选中的图片成为主页与全部演示页的统一背景；关闭后恢复各页原背景。
+- **应用名称与包名**：显示名称 `AndroidLiquidGlass-API23`，包名（applicationId）`com.androidliquidglass.api23`（仓库名含大写和连字符，按 Android 规则转写为小写点分形式），可与原版 `com.kyant.backdrop.catalog` 并存安装。
 - **文档齐全**：原理与每轮改动见根目录的《兼容版改动与原理说明.md》《控制中心流畅优化说明.md》《第二轮修复说明-控制中心卡顿与边缘毛刺根因.md》。
 
 ### 兼容范围

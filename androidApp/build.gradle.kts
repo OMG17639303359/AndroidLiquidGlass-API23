@@ -13,7 +13,7 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.kyant.backdrop.catalog"
+        applicationId = "com.androidliquidglass.api23"
         minSdk = 23
         targetSdk = 37
         versionCode = 1
