@@ -43,6 +43,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.utils.DampedDragAnimation
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.isSoftwareBackdropSupported
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
@@ -65,7 +66,10 @@ fun LiquidBottomTabs(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
-    val isLightTheme = !isSystemInDarkTheme()
+    // Android 6–12L 没有系统深色模式（isSystemInDarkTheme() 恒为 false），浅色主题下 40% 白色蒙层
+    // 会把玻璃折射/模糊冲淡成一条白色磨砂条。软件渲染管线（API < 33）统一改用深色玻璃基色，
+    // 与深色模式下的液态玻璃观感一致；Android 13+ GPU 管线保持原版配色不变。
+    val isLightTheme = !isSystemInDarkTheme() && !isSoftwareBackdropSupported()
     val accentColor =
         if (isLightTheme) Color(0xFF0088FF)
         else Color(0xFF0091FF)

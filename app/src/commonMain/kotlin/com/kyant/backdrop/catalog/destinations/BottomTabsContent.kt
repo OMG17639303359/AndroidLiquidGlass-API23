@@ -23,12 +23,14 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.Block
 import com.kyant.backdrop.catalog.FlightIcon
+import com.kyant.backdrop.isSoftwareBackdropSupported
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 
 @Composable
 fun BottomTabsContent() {
-    val isLightTheme = !isSystemInDarkTheme()
+    // 与 LiquidBottomTabs 保持一致：API < 33 软件渲染统一用深色玻璃 + 白色内容，避免浅色下玻璃被冲淡。
+    val isLightTheme = !isSystemInDarkTheme() && !isSoftwareBackdropSupported()
     val contentColor = if (isLightTheme) Color.Black else Color.White
 
     val airplaneModeIcon = rememberVectorPainter(FlightIcon)
