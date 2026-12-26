@@ -53,8 +53,6 @@ No keystore is included in this repository. If you install over an existing buil
 
 ### Documentation
 
-- `控制中心流畅优化说明.md` — Control Center half-resolution rendering and optimization details
-- `第二轮修复说明-控制中心卡顿与边缘毛刺根因.md` — root causes and fixes for Control Center lag and edge aliasing (incl. third-round notes)
 
 ### Credits & License
 
@@ -81,7 +79,6 @@ Based on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlas
 - **放大镜页自管编辑器**：可见文字为纯 `BasicText`，隐藏的 1dp `BasicTextField` 只负责接收输入法；支持点击定位光标、双击选词、长按拖选、可拖动蓝色光标、自绘选区高亮、自绘液态玻璃放大镜、自绘**液态玻璃选区工具条**（剪切 / 复制 / 粘贴 / 全选）。安卓原生放大镜、原生 ActionMode 蓝条与选区手柄从根源上不会出现。
 - **主页面全局同背景开关**：右上角「打开全局同背景」液态玻璃开关，打开后弹出系统图片选择器，选中的图片成为主页与全部演示页的统一背景；关闭后恢复各页原背景。
 - **应用名称与包名**：显示名称 `AndroidLiquidGlass-API23`，包名（applicationId）`com.androidliquidglass.api23`（仓库名含大写和连字符，按 Android 规则转写为小写点分形式），可与原版 `com.kyant.backdrop.catalog` 并存安装。
-- **文档齐全**：原理与每轮改动见根目录的《控制中心流畅优化说明.md》《第二轮修复说明-控制中心卡顿与边缘毛刺根因.md》。
 
 ### 兼容范围
 
