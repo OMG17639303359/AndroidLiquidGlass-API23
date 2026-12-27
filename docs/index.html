@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Backdrop Catalog</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; touch-action: none !important; }
+  @media (prefers-color-scheme: dark) { html, body { background: #000; } }
+</style>
+</head>
+<body>
+<script>
+  // Compose Web 把画布放在 Shadow DOM 中，默认 touch-action: pan-x pan-y 会被手机浏览器手势拦截，
+  // 导致长按/拖动被 pointercancel。这里把 Shadow DOM 画布的触摸行为固定为 none。
+  (function () {
+    var fix = function () {
+      var walk = function (root) {
+        if (!root) return;
+        if (root.querySelectorAll) {
+          root.querySelectorAll('canvas').forEach(function (c) {
+            c.style.setProperty('touch-action', 'none', 'important');
+            c.style.setProperty('-webkit-user-select', 'none');
+            c.style.setProperty('user-select', 'none');
+            c.style.setProperty('-webkit-touch-callout', 'none');
+          });
+        }
+        var all = root.querySelectorAll ? root.querySelectorAll('*') : [];
+        all.forEach(function (el) { if (el.shadowRoot) walk(el.shadowRoot); });
+      };
+      walk(document);
+    };
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('selectstart', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('DOMContentLoaded', function () {
+      fix();
+      var mo = new MutationObserver(function () { fix(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+      setInterval(fix, 500);
+    });
+  })();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
