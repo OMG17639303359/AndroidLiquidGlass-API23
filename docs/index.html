@@ -3,66 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Backdrop Catalog</title>
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   canvas { display: block; touch-action: none !important; }
-  html[data-theme="light"] body { background: #fff; }
-  html[data-theme="dark"] body { background: #000; }
+  @media (prefers-color-scheme: dark) { html, body { background: #000; } }
 
-  #themePicker {
-    position: fixed; top: 12px; left: 14px; z-index: 99999;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  }
-  #themeTrigger {
-    display: inline-flex; align-items: center; gap: 7px;
-    height: 40px; padding: 0 13px 0 16px; margin: 0;
-    border-radius: 20px; border: 1px solid rgba(0,0,0,.14);
-    background: rgba(255,255,255,.58); color: #111;
-    font-size: 15px; font-weight: 500; line-height: 1; white-space: nowrap;
-    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-    -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
-    box-shadow: 0 4px 16px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.65);
-    transition: background .2s ease, color .2s ease, border-color .2s ease;
-  }
-  html[data-theme="dark"] #themeTrigger {
-    color: #fff; background: rgba(44,44,46,.55); border-color: rgba(255,255,255,.26);
-    box-shadow: 0 4px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22);
-  }
-  #themeChevron {
-    width: 12px; height: 12px; flex: 0 0 12px; display: block;
-    transition: transform .2s ease;
-  }
-  #themePicker.open #themeChevron { transform: rotate(180deg); }
-
-  #themeMenu {
-    position: absolute; top: 46px; left: 0; min-width: 138px;
-    padding: 6px; border-radius: 20px;
-    background: rgba(255,255,255,.56); border: 1px solid rgba(255,255,255,.72);
-    -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
-    box-shadow: 0 14px 36px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.35);
-    transform-origin: 32px 0; opacity: 0; transform: scale(.88) translateY(-6px); visibility: hidden;
-    transition: opacity .18s ease, transform .2s cubic-bezier(.2,.9,.3,1.15), visibility .18s;
-  }
-  html[data-theme="dark"] #themeMenu {
-    background: rgba(38,38,42,.62); border-color: rgba(255,255,255,.22);
-    box-shadow: 0 14px 36px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.08);
-  }
-  #themePicker.open #themeMenu { opacity: 1; transform: scale(1) translateY(0); visibility: visible; }
-  .theme-option {
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    width: 100%; height: 40px; padding: 0 12px 0 14px; margin: 0;
-    border: none; border-radius: 14px; background: transparent; color: #111;
-    font-family: inherit; font-size: 15px; font-weight: 500; text-align: left;
-    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-  }
-  html[data-theme="dark"] .theme-option { color: #fff; }
-  .theme-option + .theme-option { margin-top: 2px; }
-  .theme-option:active { background: rgba(128,128,128,.22); }
-  .theme-option.active { color: #0088FF; font-weight: 600; }
-  .theme-option.active::after { content: "✓"; font-size: 14px; font-weight: 700; color: #0088FF; }
 </style>
 </head>
 <body>
@@ -96,141 +45,7 @@
     });
   })();
 </script>
-<script>
-  // 深浅色：默认「跟随系统」，也可以点左上角选择 浅色 / 暗色（选择会记在 localStorage）
-  (function () {
-    var KEY = 'catalog-theme';
-    var MODES = [
-      { value: 'system', label: '跟随系统' },
-      { value: 'light', label: '浅色' },
-      { value: 'dark', label: '暗色' }
-    ];
-    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-    var getMode = function () {
-      try {
-        var v = localStorage.getItem(KEY);
-        if (v === 'dark' || v === 'light' || v === 'system') return v;
-      } catch (e) {}
-      return 'system';
-    };
-    var currentTheme = function () {
-      var m = getMode();
-      if (m === 'dark') return 'dark';
-      if (m === 'light') return 'light';
-      return (mq && mq.matches) ? 'dark' : 'light';
-    };
-    var labelOf = function (m) {
-      for (var i = 0; i < MODES.length; i++) if (MODES[i].value === m) return MODES[i].label;
-      return '跟随系统';
-    };
-    window.__catalogIsDark = function () { return currentTheme() === 'dark'; };
-    window.__catalogThemeMode = getMode;
-    window.__catalogForceTheme = function (t) {
-      try {
-        if (t === 'dark' || t === 'light' || t === 'system') localStorage.setItem(KEY, t);
-        else localStorage.removeItem(KEY);
-      } catch (e) {}
-      apply();
-    };
 
-    var picker = null;
-    var menu = null;
-    var labelEl = null;
-    var optionEls = [];
-
-    function setOpen(open) {
-      if (picker) picker.classList.toggle('open', !!open);
-      if (menu) menu.setAttribute('aria-hidden', open ? 'false' : 'true');
-    }
-    function buildPicker() {
-      var p = document.createElement('div');
-      p.id = 'themePicker';
-      var btn = document.createElement('button');
-      btn.id = 'themeTrigger';
-      btn.type = 'button';
-      btn.setAttribute('aria-haspopup', 'listbox');
-      btn.setAttribute('aria-expanded', 'false');
-      var lbl = document.createElement('span');
-      lbl.id = 'themeLabel';
-      lbl.textContent = '跟随系统';
-      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.id = 'themeChevron';
-      svg.setAttribute('viewBox', '0 0 12 12');
-      svg.setAttribute('aria-hidden', 'true');
-      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', 'M2.5 4.25 L6 7.75 L9.5 4.25');
-      path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', 'currentColor');
-      path.setAttribute('stroke-width', '1.6');
-      path.setAttribute('stroke-linecap', 'round');
-      path.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(path);
-      btn.appendChild(lbl);
-      btn.appendChild(svg);
-      btn.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        setOpen(!p.classList.contains('open'));
-      });
-
-      var m = document.createElement('div');
-      m.id = 'themeMenu';
-      m.setAttribute('role', 'listbox');
-      m.setAttribute('aria-hidden', 'true');
-      optionEls = [];
-      MODES.forEach(function (mode) {
-        var o = document.createElement('button');
-        o.type = 'button';
-        o.className = 'theme-option';
-        o.setAttribute('role', 'option');
-        o.setAttribute('data-mode', mode.value);
-        o.textContent = mode.label;
-        o.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          window.__catalogForceTheme(mode.value);
-          setOpen(false);
-        });
-        m.appendChild(o);
-        optionEls.push(o);
-      });
-      p.appendChild(btn);
-      p.appendChild(m);
-      document.body.appendChild(p);
-      picker = p; menu = m; labelEl = lbl;
-    }
-    function ensurePicker() {
-      if (!document.getElementById('themePicker')) {
-        picker = null; menu = null; labelEl = null; optionEls = [];
-        buildPicker();
-      }
-    }
-    function apply() {
-      var mode = getMode();
-      var theme = currentTheme();
-      document.documentElement.setAttribute('data-theme', theme);
-      var meta = document.querySelector('meta[name=theme-color]');
-      if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff');
-      ensurePicker();
-      if (labelEl.textContent !== labelOf(mode)) labelEl.textContent = labelOf(mode);
-      var trigger = document.getElementById('themeTrigger');
-      if (trigger) trigger.setAttribute('aria-label', '显示模式：' + labelOf(mode));
-      optionEls.forEach(function (o) {
-        var active = o.getAttribute('data-mode') === mode;
-        o.classList.toggle('active', active);
-        o.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-    }
-    document.addEventListener('click', function () {
-      if (picker && picker.classList.contains('open')) setOpen(false);
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') setOpen(false);
-    });
-    if (mq && mq.addEventListener) mq.addEventListener('change', function () { apply(); });
-    if (mq && mq.addListener) mq.addListener(function () { apply(); });
-    apply();
-    setInterval(apply, 500);
-  })();
-</script>
 <script src="app.js"></script>
 </body>
 </html>
