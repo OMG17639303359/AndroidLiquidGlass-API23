@@ -15,9 +15,92 @@
   canvas { display: block; touch-action: none !important; }
   @media (prefers-color-scheme: dark) { html, body { background: #000; } }
 
+  #bootStatus {
+    position: fixed; inset: 0; z-index: 99998; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 24px; text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.6; color: #111;
+    transition: opacity .3s ease;
+  }
+  @media (prefers-color-scheme: dark) { #bootStatus { color: #fff; } }
+  #bootStatus.hidden { opacity: 0; visibility: hidden; }
+  #bootStatus .spinner {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(128,128,128,.3); border-top-color: currentColor;
+    animation: bootspin .9s linear infinite;
+  }
+  #bootStatus.error .spinner { display: none; }
+  #bootStatus.error { pointer-events: auto; }
+  #bootStatus .error-text { max-width: 320px; word-break: break-word; color: #ff6b6b; font-size: 13px; }
+  #bootStatus button {
+    pointer-events: auto; margin-top: 4px; height: 38px; padding: 0 18px; border-radius: 19px;
+    border: 1px solid rgba(128,128,128,.4); background: rgba(128,128,128,.18);
+    color: inherit; font-size: 14px; font-family: inherit; cursor: pointer;
+  }
+  @keyframes bootspin { to { transform: rotate(360deg); } }
+
+
 </style>
 </head>
 <body>
+<script>
+  // 启动状态提示：如果 wasm 加载失败/浏览器不支持，页面不再是一整块黑屏，而是显示原因。
+  (function () {
+    var root = document.documentElement;
+    var el = document.createElement('div');
+    el.id = 'bootStatus';
+    el.innerHTML = '<div class="spinner"></div><div id="bootMsg">正在加载液态玻璃演示…</div><div class="error-text" id="bootErr"></div><button id="bootRetry" type="button" style="display:none">重新加载</button>';
+    root.appendChild(el);
+    var ensure = function () { if (el && !el.isConnected) root.appendChild(el); };
+    var msg = el.querySelector('#bootMsg');
+    var err = el.querySelector('#bootErr');
+    var btn = el.querySelector('#bootRetry');
+    btn.addEventListener('click', function () { location.reload(); });
+    var failed = false;
+    window.__catalogBootError = function (text) {
+      failed = true;
+      ensure();
+      el.classList.add('error');
+      el.classList.remove('hidden');
+      msg.textContent = '网页启动失败';
+      var support = 'WASM:' + (typeof WebAssembly !== 'undefined') + ' WebGL2:' + (function(){ try { return !!document.createElement('canvas').getContext('webgl2'); } catch(e){ return false; } })() + ' WebGL:' + (function(){ try { return !!document.createElement('canvas').getContext('webgl'); } catch(e){ return false; } })();
+      err.textContent = (text || '未知错误') + '\n' + support;
+      err.style.whiteSpace = 'pre-line';
+      btn.style.display = 'inline-block';
+    };
+    window.addEventListener('error', function (e) {
+      var t = e && e.message ? e.message : '脚本加载错误';
+      if (e && e.target && e.target.tagName === 'SCRIPT') t = '脚本加载失败: ' + (e.target.src || '');
+      window.__catalogBootError(t);
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      window.__catalogBootError(r && r.message ? r.message : String(r || 'Promise rejected'));
+    });
+    var started = Date.now();
+    var hideTimer = null;
+    var check = function () {
+      ensure();
+      if (failed) return;
+      var found = false;
+      var walk = function (r) {
+        if (!r) return;
+        if (r.querySelectorAll) r.querySelectorAll('canvas').forEach(function (c) { if (c.width > 0 && c.height > 0) found = true; });
+        var all = r.querySelectorAll ? r.querySelectorAll('*') : [];
+        all.forEach(function (x) { if (x.shadowRoot) walk(x.shadowRoot); });
+      };
+      try { walk(document); } catch (e) {}
+      if (found) {
+        if (!hideTimer) hideTimer = setTimeout(function () { el.classList.add('hidden'); }, 2500);
+      } else if (Date.now() - started > 18000) {
+        window.__catalogBootError('加载超时：18 秒内没有开始渲染');
+      }
+    };
+    setInterval(function () { ensure(); check(); }, 250);
+    setTimeout(check, 1000);
+  })();
+</script>
 <script>
   // Compose Web 把画布放在 Shadow DOM 中，默认 touch-action: pan-x pan-y 会被手机浏览器手势拦截，
   // 导致长按/拖动被 pointercancel。这里把 Shadow DOM 画布的触摸行为固定为 none。
