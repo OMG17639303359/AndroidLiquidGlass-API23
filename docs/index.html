@@ -15,121 +15,461 @@
   canvas { display: block; touch-action: none !important; }
   @media (prefers-color-scheme: dark) { html, body { background: #000; } }
 
+  /* ===== 启动加载层：真实画面模糊 + 液态玻璃面板 + 下载进度/速度/分析 ===== */
   #bootStatus {
-    position: fixed; inset: 0; z-index: 99998; pointer-events: none;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 12px; padding: 24px; text-align: center;
+    position: fixed; inset: 0; z-index: 99998;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    box-sizing: border-box;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-    font-size: 14px; line-height: 1.6; color: #111;
-    transition: opacity .3s ease;
+    -webkit-backdrop-filter: blur(24px) saturate(1.25);
+    backdrop-filter: blur(24px) saturate(1.25);
+    background: rgba(12, 12, 16, .26);
+    transition: opacity .55s ease, visibility .55s ease;
   }
-  @media (prefers-color-scheme: dark) { #bootStatus { color: #fff; } }
-  #bootStatus.hidden { opacity: 0; visibility: hidden; }
-  #bootStatus .spinner {
-    width: 28px; height: 28px; border-radius: 50%;
-    border: 2px solid rgba(128,128,128,.3); border-top-color: currentColor;
-    animation: bootspin .9s linear infinite;
+  @media (prefers-color-scheme: light) { #bootStatus { background: rgba(255, 255, 255, .22); } }
+  #bootStatus.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .boot-bg {
+    position: absolute; inset: -40px; z-index: 0;
+    background: url('composeResources/glass.app.generated.resources/drawable/wallpaper_light.webp') center / cover no-repeat;
+    filter: blur(22px) saturate(1.25) brightness(.82); transform: scale(1.08);
+    transition: opacity .8s ease; opacity: 1;
   }
-  #bootStatus.error .spinner { display: none; }
-  #bootStatus.error { pointer-events: auto; }
-  #bootStatus .error-text { max-width: 320px; word-break: break-word; color: #ff6b6b; font-size: 13px; }
-  #bootStatus button {
-    pointer-events: auto; margin-top: 4px; height: 38px; padding: 0 18px; border-radius: 19px;
-    border: 1px solid rgba(128,128,128,.4); background: rgba(128,128,128,.18);
-    color: inherit; font-size: 14px; font-family: inherit; cursor: pointer;
+  @media (prefers-color-scheme: dark) { .boot-bg { filter: blur(22px) saturate(1.2) brightness(.42); } }
+  #bootStatus.ready .boot-bg { opacity: 0; }
+
+  .boot-veil {
+    position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(180deg, rgba(0, 0, 0, .10) 0%, rgba(0, 0, 0, .40) 100%);
   }
+  @media (prefers-color-scheme: light) { .boot-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .34) 100%); } }
+
+  .boot-card {
+    position: relative; z-index: 2; box-sizing: border-box;
+    width: min(332px, 90vw); padding: 22px 20px 18px;
+    border-radius: 28px; color: #fff;
+    background: rgba(24, 24, 30, .55);
+    border: 1px solid rgba(255, 255, 255, .16);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .20);
+    -webkit-backdrop-filter: blur(26px) saturate(1.5);
+    backdrop-filter: blur(26px) saturate(1.5);
+  }
+  @media (prefers-color-scheme: light) {
+    .boot-card {
+      color: #111;
+      background: rgba(255, 255, 255, .62);
+      border-color: rgba(255, 255, 255, .78);
+      box-shadow: 0 24px 64px rgba(30, 40, 80, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+    }
+  }
+
+  .boot-orb {
+    width: 46px; height: 46px; margin: 0 auto 12px; position: relative; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,.28) 42%, rgba(130,180,255,.22) 70%, rgba(255,255,255,.08));
+    box-shadow: 0 8px 24px rgba(70, 130, 255, .28), inset 0 1px 2px rgba(255,255,255,.85);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .boot-orb::before {
+    content: ''; position: absolute; inset: -5px; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(110,231,255,0), #6ee7ff, #8b9cff, #ff8ee7, rgba(110,231,255,0));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    animation: bootspin 1.15s linear infinite;
+  }
+  #bootStatus.error .boot-orb::before, #bootStatus.ready .boot-orb::before { animation: none; opacity: .35; }
+  .boot-orb span {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,.92);
+    box-shadow: 0 0 12px rgba(255,255,255,.9);
+  }
+  @media (prefers-color-scheme: light) { .boot-orb span { background: rgba(70,110,220,.85); box-shadow: 0 0 10px rgba(90,130,255,.55); } }
   @keyframes bootspin { to { transform: rotate(360deg); } }
 
+  .boot-tag {
+    text-align: center; font-size: 9px; letter-spacing: 1.6px; font-weight: 700;
+    opacity: .52; margin-bottom: 5px;
+  }
+  .boot-title { text-align: center; font-size: 21px; font-weight: 700; letter-spacing: .3px; line-height: 1.3; }
+  .boot-sub { text-align: center; font-size: 12px; opacity: .62; margin-top: 5px; min-height: 17px; }
 
+  .boot-bar {
+    height: 8px; margin: 16px 0 13px; border-radius: 8px; overflow: hidden;
+    background: rgba(255, 255, 255, .16);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18);
+  }
+  @media (prefers-color-scheme: light) { .boot-bar { background: rgba(20, 30, 70, .10); } }
+  .boot-bar-fill {
+    height: 100%; width: 0%; border-radius: 8px;
+    background: linear-gradient(90deg, #5ee7ff 0%, #7f9cff 48%, #ff8ee7 100%);
+    box-shadow: 0 0 14px rgba(127, 156, 255, .65);
+    transition: width .25s linear;
+  }
+
+  .boot-stats { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px; margin-bottom: 13px; }
+  .stat { min-width: 0; }
+  .stat-label { font-size: 9px; letter-spacing: .6px; opacity: .52; margin-bottom: 3px; white-space: nowrap; }
+  .stat-value { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .res-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .res-row { padding: 8px 10px 7px; border-radius: 12px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .08); }
+  @media (prefers-color-scheme: light) { .res-row { background: rgba(20, 30, 70, .05); border-color: rgba(20, 30, 70, .06); } }
+  .res-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+  .res-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-name em { font-style: normal; font-size: 9px; opacity: .45; margin-left: 4px; letter-spacing: .5px; }
+  .res-size { font-size: 10px; opacity: .62; font-variant-numeric: tabular-nums; flex: none; }
+  .res-mini { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+  @media (prefers-color-scheme: light) { .res-mini { background: rgba(20, 30, 70, .10); } }
+  .res-mini i { display: block; height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #5ee7ff, #8b9cff); transition: width .25s linear; }
+  .res-row.done .res-size { color: #6ee7a8; opacity: 1; }
+  .res-row.error .res-size { color: #ff8080; opacity: 1; }
+
+  .analysis {
+    display: none; margin-bottom: 12px; padding: 10px 11px; border-radius: 12px; font-size: 11px; line-height: 1.55;
+    background: rgba(255, 176, 32, .13); border: 1px solid rgba(255, 176, 32, .30); color: rgba(255, 224, 170, .95);
+  }
+  @media (prefers-color-scheme: light) { .analysis { color: #7a4b00; background: rgba(255, 176, 32, .13); border-color: rgba(200, 130, 0, .28); } }
+  .analysis.show { display: block; }
+  .analysis.error { background: rgba(255, 80, 80, .14); border-color: rgba(255, 80, 80, .35); color: #ffc0c0; }
+  @media (prefers-color-scheme: light) { .analysis.error { color: #a12020; background: rgba(255, 80, 80, .10); border-color: rgba(200, 50, 50, .30); } }
+  .analysis-title { font-weight: 700; margin-bottom: 3px; letter-spacing: .2px; }
+  .analysis-text { opacity: .92; white-space: pre-line; word-break: break-word; }
+
+  #bootRetry {
+    display: none; width: 100%; height: 40px; border-radius: 20px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .12);
+    color: inherit; font-size: 13px; font-weight: 600; font-family: inherit;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  @media (prefers-color-scheme: light) { #bootRetry { border-color: rgba(20, 30, 70, .15); background: rgba(255, 255, 255, .65); } }
+  #bootStatus.error #bootRetry { display: block; margin-bottom: 10px; }
+
+  .boot-foot { text-align: center; font-size: 10px; opacity: .40; line-height: 1.5; letter-spacing: .2px; }
 </style>
 </head>
 <body>
+<div id="bootStatus">
+  <div class="boot-bg"></div>
+  <div class="boot-veil"></div>
+  <div class="boot-card">
+    <div class="boot-orb"><span></span></div>
+    <div class="boot-tag">ANDROID LIQUID GLASS · API 23</div>
+    <div class="boot-title" id="bootTitle">正在加载镜像</div>
+    <div class="boot-sub" id="bootMsg">正在连接资源服务器…</div>
+    <div class="boot-bar"><div class="boot-bar-fill" id="bootBar"></div></div>
+    <div class="boot-stats">
+      <div class="stat"><div class="stat-label">已下载</div><div class="stat-value" id="statBytes">0.00 / 11.42 MB</div></div>
+      <div class="stat"><div class="stat-label">当前速度</div><div class="stat-value" id="statSpeed">—</div></div>
+      <div class="stat"><div class="stat-label">剩余时间</div><div class="stat-value" id="statEta">—</div></div>
+    </div>
+    <div class="res-list" id="resList">
+      <div class="res-row" data-res="0">
+        <div class="res-head"><span class="res-name">核心渲染引擎<em>WASM</em></span><span class="res-size" data-respct="0">0%</span></div>
+        <div class="res-mini"><i data-resfill="0"></i></div>
+      </div>
+      <div class="res-row" data-res="1">
+        <div class="res-head"><span class="res-name">界面运行时<em>WASM</em></span><span class="res-size" data-respct="1">0%</span></div>
+        <div class="res-mini"><i data-resfill="1"></i></div>
+      </div>
+    </div>
+    <div class="analysis" id="bootAnalysis">
+      <div class="analysis-title" id="analysisTitle">下载分析</div>
+      <div class="analysis-text" id="analysisText"></div>
+    </div>
+    <button id="bootRetry" type="button">重新加载</button>
+    <div class="boot-foot" id="bootFoot">共 2 个核心资源，约 11.42 MB · 首次打开需下载，之后会使用浏览器缓存</div>
+  </div>
+</div>
+
 <script>
-  // 启动状态提示与诊断：wasm 启动失败/超时时显示具体原因，不再静默黑屏。
+  /* ===== 启动预加载：下载进度 / 速度 / 分析 / 画面模糊过渡 ===== */
   (function () {
     var root = document.documentElement;
-    var el = document.createElement('div');
-    el.id = 'bootStatus';
-    el.innerHTML = '<div class="spinner"></div><div id="bootMsg">正在加载液态玻璃演示…</div><div id="bootDetail" style="font-size:12px;opacity:.65;max-width:320px;white-space:pre-line;word-break:break-word"></div><div class="error-text" id="bootErr"></div><button id="bootRetry" type="button" style="display:none">重新加载</button>';
-    root.appendChild(el);
-    var ensure = function () { if (el && !el.isConnected) root.appendChild(el); };
-    var msg = el.querySelector('#bootMsg');
-    var err = el.querySelector('#bootErr');
-    var btn = el.querySelector('#bootRetry');
-    var detail = el.querySelector('#bootDetail');
-    btn.addEventListener('click', function () { location.reload(); });
-    var failed = false;
-    var started = Date.now();
-    var supportInfo = function () {
+    var el = document.getElementById('bootStatus');
+    var elTitle = document.getElementById('bootTitle');
+    var elMsg = document.getElementById('bootMsg');
+    var elBar = document.getElementById('bootBar');
+    var elBytes = document.getElementById('statBytes');
+    var elSpeed = document.getElementById('statSpeed');
+    var elEta = document.getElementById('statEta');
+    var elAnalysis = document.getElementById('bootAnalysis');
+    var elAnalysisTitle = document.getElementById('analysisTitle');
+    var elAnalysisText = document.getElementById('analysisText');
+    var elFoot = document.getElementById('bootFoot');
+    var elRetry = document.getElementById('bootRetry');
+    elRetry.addEventListener('click', function () { location.reload(); });
+
+    function ensure() { if (el && !el.isConnected) root.appendChild(el); }
+
+    var RES = [
+      { key: 'bfa5198fb2fe683c613a.wasm', label: '核心渲染引擎', size: 8640316, loaded: 0, state: 'wait' },
+      { key: 'f3fb0f50ca67f953ec87.wasm', label: '界面运行时', size: 3329823, loaded: 0, state: 'wait' }
+    ];
+    var TOTAL = RES.reduce(function (s, r) { return s + r.size; }, 0);
+
+    function fmtMB(bytes) { return (bytes / 1048576).toFixed(2); }
+    function fmtSpeed(bps) {
+      if (bps >= 1048576) return (bps / 1048576).toFixed(2) + ' MB/s';
+      if (bps >= 1024) return Math.round(bps / 1024) + ' KB/s';
+      return Math.round(bps) + ' B/s';
+    }
+    function fmtEta(sec) {
+      if (!isFinite(sec) || sec <= 0) return '—';
+      if (sec < 60) return '约 ' + Math.ceil(sec) + ' 秒';
+      return '约 ' + Math.floor(sec / 60) + ' 分 ' + Math.ceil(sec % 60) + ' 秒';
+    }
+    function supportInfo() {
       return 'WASM:' + (typeof WebAssembly !== 'undefined') +
-        ' WebGL2:' + (function(){ try { return !!document.createElement('canvas').getContext('webgl2'); } catch(e){ return false; } })() +
-        ' WebGL:' + (function(){ try { return !!document.createElement('canvas').getContext('webgl'); } catch(e){ return false; } })();
-    };
-    var resourceInfo = function () {
-      try {
-        var list = performance.getEntriesByType('resource').filter(function (r) { return /\.(wasm|js)(\?|$)/.test(r.name); });
-        return list.map(function (r) {
-          var size = r.transferSize || r.encodedBodySize || 0;
-          return r.name.split('/').pop().split('?')[0] + ' ' + Math.round(r.duration) + 'ms ' + size + 'B';
-        }).join('; ') || '无 js/wasm 资源记录';
-      } catch (e) { return '资源记录不可用'; }
-    };
-    window.__catalogBootError = function (text) {
-      if (failed) return;
-      failed = true;
+        ' · WebGL2:' + (function () { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })() +
+        ' · WebGL:' + (function () { try { return !!document.createElement('canvas').getContext('webgl'); } catch (e) { return false; } })();
+    }
+
+    var fatal = false;
+    var startedAt = performance.now();
+    var lastDataAt = startedAt;
+    var gotAnyByte = false;
+    var samples = [];
+    var canvasSeen = false;
+    var allDoneAt = 0;
+    var ready = false;
+
+    function setAnalysis(title, text, isError) {
+      elAnalysisTitle.textContent = title;
+      elAnalysisText.textContent = text;
+      elAnalysis.classList.add('show');
+      elAnalysis.classList.toggle('error', !!isError);
+    }
+    function hideAnalysis() { elAnalysis.classList.remove('show'); }
+
+    function showFatal(text, analysisText) {
+      if (fatal) return;
+      fatal = true;
       ensure();
       el.classList.add('error');
-      el.classList.remove('hidden');
-      detail.textContent = '';
-      msg.textContent = '网页启动失败';
-      err.textContent = (text || '未知错误') + '\n' + supportInfo() + '\n资源: ' + resourceInfo();
-      err.style.whiteSpace = 'pre-line';
-      btn.style.display = 'inline-block';
-    };
+      elTitle.textContent = '网页启动失败';
+      elMsg.textContent = text || '未知错误';
+      setAnalysis('启动分析', (analysisText || '') + '\n' + supportInfo() + '\n资源：' + RES.map(function (r) { return r.label + ' ' + fmtMB(r.loaded) + '/' + fmtMB(r.size) + ' MB'; }).join('，'), true);
+    }
+
+    // 捕获脚本/运行时报错
     window.addEventListener('error', function (e) {
       var t = e && e.message ? e.message : '脚本加载错误';
       if (e && e.target && e.target.tagName === 'SCRIPT') t = '脚本加载失败: ' + (e.target.src || '');
-      window.__catalogBootError(t);
+      showFatal(t, '页面脚本或资源加载出错，可能是网络中断或浏览器兼容问题。');
     }, true);
     window.addEventListener('unhandledrejection', function (e) {
       var r = e && e.reason;
-      window.__catalogBootError(r && r.message ? r.message : String(r || 'Promise rejected'));
+      showFatal(r && r.message ? r.message : String(r || 'Promise rejected'), '运行时出现未处理的错误，浏览器可能不支持当前 WebAssembly 特性。');
     });
-    var ce = console.error;
+    var origConsoleError = console.error;
     console.error = function () {
       try {
         var t = Array.prototype.map.call(arguments, function (a) { return a && a.message ? a.message : String(a); }).join(' ');
-        if (/wasm|webassembly|compile|instantiate|RuntimeError|LinkError|TypeError|memory|skiko|canvas|webgl|unreachable/i.test(t)) window.__catalogBootError('控制台报错: ' + t.slice(0, 300));
+        if (/wasm|webassembly|compile|instantiate|RuntimeError|LinkError|memory|skiko|canvas|webgl|unreachable/i.test(t)) {
+          showFatal('控制台报错：' + t.slice(0, 220), '浏览器在执行 WebAssembly/WebGL 时出错，可能是浏览器内核版本过旧。');
+        }
       } catch (e) {}
-      return ce.apply(console, arguments);
+      return origConsoleError.apply(console, arguments);
     };
-    var hideTimer = null;
-    var check = function () {
+
+    // 预加载两个 wasm 文件，带下载字节统计；之后拦截 fetch 直接把内存数据交给 Compose，避免重复下载
+    var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+    RES.forEach(function (r) {
+      r.state = 'loading';
+      r.promise = (nativeFetch ? nativeFetch(r.key) : Promise.reject(new Error('fetch unavailable'))).then(function (resp) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        if (!resp.body || !resp.body.getReader) {
+          return resp.arrayBuffer().then(function (buf) {
+            r.loaded = buf.byteLength || r.size;
+            lastDataAt = performance.now();
+            return buf;
+          });
+        }
+        var reader = resp.body.getReader();
+        var chunks = [];
+        var got = 0;
+        function pump() {
+          return reader.read().then(function (res) {
+            if (res.done) {
+              var out = new Uint8Array(got);
+              var off = 0;
+              chunks.forEach(function (c) { out.set(c, off); off += c.length; });
+              r.loaded = r.size || got;
+              return out.buffer;
+            }
+            chunks.push(res.value);
+            got += res.value.length;
+            r.loaded = Math.min(got, r.size || got);
+            gotAnyByte = true;
+            lastDataAt = performance.now();
+            return pump();
+          });
+        }
+        return pump();
+      }).then(function (buf) {
+        r.buffer = buf;
+        r.loaded = r.size;
+        r.state = 'done';
+        return buf;
+      }).catch(function (err) {
+        r.state = 'error';
+        r.error = err && err.message ? err.message : String(err);
+        throw err;
+      });
+    });
+
+    // 让 Compose 的 wasm 请求复用预加载结果（带进度的那次网络下载）
+    if (nativeFetch) {
+      window.fetch = function (input, init) {
+        var raw = typeof input === 'string' ? input : (input && input.url) || '';
+        var path = raw.split(/[?#]/)[0];
+        for (var i = 0; i < RES.length; i++) {
+          var r = RES[i];
+          if (path.slice(-r.key.length) === r.key) {
+            return r.promise.then(function (buf) {
+              return new Response(buf, { status: 200, headers: { 'Content-Type': 'application/wasm', 'Content-Length': String(buf.byteLength) } });
+            });
+          }
+        }
+        return nativeFetch(input, init);
+      };
+    }
+
+    function totalLoaded() {
+      return RES.reduce(function (s, r) { return s + Math.min(r.loaded, r.size); }, 0);
+    }
+    function allDone() { return RES.every(function (r) { return r.state === 'done'; }); }
+
+    function render() {
       ensure();
-      if (failed) return;
+      if (ready) return;
+      var loaded = totalLoaded();
+      var pct = Math.min(100, (loaded / TOTAL) * 100);
+      elBar.style.width = pct.toFixed(1) + '%';
+      elBytes.textContent = fmtMB(loaded) + ' / ' + fmtMB(TOTAL) + ' MB';
+
+      RES.forEach(function (r, i) {
+        var row = el.querySelector('[data-res="' + i + '"]');
+        var p = row.querySelector('[data-respct="' + i + '"]');
+        var f = row.querySelector('[data-resfill="' + i + '"]');
+        var rp = Math.min(100, (r.loaded / r.size) * 100);
+        f.style.width = rp.toFixed(1) + '%';
+        row.classList.toggle('done', r.state === 'done');
+        row.classList.toggle('error', r.state === 'error');
+        if (r.state === 'done') p.textContent = '已完成 · ' + fmtMB(r.size) + ' MB';
+        else if (r.state === 'error') p.textContent = '失败';
+        else p.textContent = Math.round(rp) + '% · ' + fmtMB(r.loaded) + ' MB';
+      });
+
+      if (allDone()) {
+        elMsg.textContent = '资源下载完成，正在启动渲染…';
+        elFoot.textContent = '资源已全部就绪，正在初始化液态玻璃界面';
+      } else if (fatal) {
+        // 保持错误文案
+      } else if (!gotAnyByte && (performance.now() - startedAt) < 2500) {
+        elMsg.textContent = '正在连接资源服务器…';
+      } else if (loaded > 0 && !allDone()) {
+        elMsg.textContent = '正在下载核心资源…';
+      }
+
+      // 速度：取最近 1.2 秒窗口
+      var now = performance.now();
+      samples.push({ t: now, b: loaded });
+      while (samples.length > 2 && now - samples[0].t > 1200) samples.shift();
+      var speed = 0;
+      if (samples.length >= 2 && now - samples[0].t > 200) {
+        speed = (samples[samples.length - 1].b - samples[0].b) / ((now - samples[0].t) / 1000);
+      }
+      if (allDone()) {
+        elSpeed.textContent = '已完成';
+        elEta.textContent = '即将进入';
+      } else if (speed > 32) {
+        elSpeed.textContent = fmtSpeed(speed);
+        elEta.textContent = fmtEta((TOTAL - loaded) / speed);
+      } else if (loaded > 0) {
+        elSpeed.textContent = '0 B/s';
+        elEta.textContent = '等待中';
+      } else {
+        elSpeed.textContent = (now - startedAt) > 2500 ? '0 B/s' : '连接中…';
+        elEta.textContent = '—';
+      }
+
+      if (fatal) return;
+
+      // 失败分析
+      var errRes = RES.filter(function (r) { return r.state === 'error'; })[0];
+      if (errRes) {
+        showFatal('资源下载失败：' + errRes.error, '核心资源没有下载成功，页面无法启动。\n可能原因：网络中断、当前镜像访问受限，或页面被缓存成旧版本。建议切换 Wi-Fi 后刷新，或改用豆包镜像链接。');
+        return;
+      }
+
+      if (allDone()) {
+        if (!allDoneAt) allDoneAt = now;
+        if (!canvasSeen) {
+          if (now - allDoneAt > 10000) {
+            setAnalysis('渲染分析', '资源已全部下载（' + fmtMB(TOTAL) + ' MB），但界面还没有开始渲染。\n可能是浏览器内核较旧，不支持 WebAssembly GC / WebGL2，或设备性能不足。\n' + supportInfo());
+          }
+        }
+        return;
+      }
+
+      // 下载停滞分析
+      var stallSec = Math.floor((now - lastDataAt) / 1000);
+      if (stallSec >= 6) {
+        var msg;
+        if (!gotAnyByte) {
+          msg = '已等待 ' + Math.floor((now - startedAt) / 1000) + ' 秒，还没有下载到任何资源。\n可能原因：\n· 当前网络较慢或被省电模式限速（截图里只有几十 KB/s 时很常见）\n· 当前镜像地址在你的网络下连接不稳定\n建议：连接 Wi-Fi、关闭省电模式，或切换到豆包镜像后重试。';
+        } else {
+          msg = '下载已停滞 ' + stallSec + ' 秒，还没有新数据。\n可能原因：网络抖动、服务器连接中断或被限速。\n建议：稍等片刻；如果一直不动，刷新页面或切换网络/镜像。';
+        }
+        setAnalysis('下载分析', msg);
+      } else if (elAnalysis.classList.contains('show') && !elAnalysis.classList.contains('error')) {
+        hideAnalysis();
+      }
+    }
+
+    // 查找 Shadow DOM 里的 Compose canvas
+    function findCanvas() {
       var found = false;
       var walk = function (r) {
-        if (!r) return;
-        if (r.querySelectorAll) r.querySelectorAll('canvas').forEach(function (c) { if (c.width > 0 && c.height > 0) found = true; });
+        if (!r || found) return;
+        if (r.querySelectorAll) {
+          r.querySelectorAll('canvas').forEach(function (c) { if (c.width > 0 && c.height > 0) found = true; });
+        }
+        if (found) return;
         var all = r.querySelectorAll ? r.querySelectorAll('*') : [];
-        all.forEach(function (x) { if (x.shadowRoot) walk(x.shadowRoot); });
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].shadowRoot) { walk(all[i].shadowRoot); if (found) return; }
+        }
       };
       try { walk(document); } catch (e) {}
-      var sec = Math.round((Date.now() - started) / 1000);
-      if (found) {
-        if (!hideTimer) hideTimer = setTimeout(function () { el.classList.add('hidden'); }, 2500);
-      } else if (!failed) {
-        msg.textContent = sec < 120 ? '正在加载液态玻璃演示…（已等待 ' + sec + ' 秒）' : '网络较慢，仍在加载…（已等待 ' + sec + ' 秒）';
-        if (sec >= 3) detail.textContent = supportInfo() + '\n资源: ' + resourceInfo();
-        if (sec > 180) {
-          window.__catalogBootError('加载超时：180 秒内没有开始渲染');
+      return found;
+    }
+
+    function tick() {
+      ensure();
+      render();
+      if (fatal || ready) return;
+      if (!canvasSeen && findCanvas()) canvasSeen = true;
+      // 资源就绪且画布已出现：先隐藏壁纸，让真实画面在模糊层后面显示，再淡出加载层
+      if (canvasSeen && allDone()) {
+        if (!ready) {
+          ready = true;
+          elTitle.textContent = '正在加载镜像';
+          elMsg.textContent = '渲染完成，即将进入…';
+          elBar.style.width = '100%';
+          el.classList.add('ready');
+          setTimeout(function () { el.classList.add('hidden'); }, 900);
         }
       }
-    };
-    setInterval(function () { ensure(); check(); }, 250);
-    setTimeout(check, 1000);
+      if (!ready && performance.now() - startedAt > 180000) {
+        showFatal('加载超时：180 秒内没有开始渲染', '长时间没有完成下载或初始化。\n可能是当前网络访问该镜像过慢，或浏览器不支持所需特性。');
+      }
+    }
+    setInterval(tick, 250);
+    setTimeout(tick, 60);
   })();
 </script>
+
 <script>
   // Compose Web 把画布放在 Shadow DOM 中，默认 touch-action: pan-x pan-y 会被手机浏览器手势拦截，
   // 导致长按/拖动被 pointercancel。这里把 Shadow DOM 画布的触摸行为固定为 none。
@@ -161,6 +501,6 @@
   })();
 </script>
 
-<script src="app.js?v=20261229"></script>
+<script src="app.js?v=20261230"></script>
 </body>
 </html>
