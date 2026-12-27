@@ -50,12 +50,13 @@
     var root = document.documentElement;
     var el = document.createElement('div');
     el.id = 'bootStatus';
-    el.innerHTML = '<div class="spinner"></div><div id="bootMsg">正在加载液态玻璃演示…</div><div class="error-text" id="bootErr"></div><button id="bootRetry" type="button" style="display:none">重新加载</button>';
+    el.innerHTML = '<div class="spinner"></div><div id="bootMsg">正在加载液态玻璃演示…</div><div id="bootDetail" style="font-size:12px;opacity:.65;max-width:320px;white-space:pre-line;word-break:break-word"></div><div class="error-text" id="bootErr"></div><button id="bootRetry" type="button" style="display:none">重新加载</button>';
     root.appendChild(el);
     var ensure = function () { if (el && !el.isConnected) root.appendChild(el); };
     var msg = el.querySelector('#bootMsg');
     var err = el.querySelector('#bootErr');
     var btn = el.querySelector('#bootRetry');
+    var detail = el.querySelector('#bootDetail');
     btn.addEventListener('click', function () { location.reload(); });
     var failed = false;
     var started = Date.now();
@@ -79,6 +80,7 @@
       ensure();
       el.classList.add('error');
       el.classList.remove('hidden');
+      detail.textContent = '';
       msg.textContent = '网页启动失败';
       err.textContent = (text || '未知错误') + '\n' + supportInfo() + '\n资源: ' + resourceInfo();
       err.style.whiteSpace = 'pre-line';
@@ -117,9 +119,10 @@
       if (found) {
         if (!hideTimer) hideTimer = setTimeout(function () { el.classList.add('hidden'); }, 2500);
       } else if (!failed) {
-        msg.textContent = sec < 60 ? '正在加载液态玻璃演示…（已等待 ' + sec + ' 秒）' : '网络较慢，仍在加载…（已等待 ' + sec + ' 秒）';
-        if (sec > 60) {
-          window.__catalogBootError('加载超时：60 秒内没有开始渲染');
+        msg.textContent = sec < 120 ? '正在加载液态玻璃演示…（已等待 ' + sec + ' 秒）' : '网络较慢，仍在加载…（已等待 ' + sec + ' 秒）';
+        if (sec >= 3) detail.textContent = supportInfo() + '\n资源: ' + resourceInfo();
+        if (sec > 180) {
+          window.__catalogBootError('加载超时：180 秒内没有开始渲染');
         }
       }
     };
@@ -158,6 +161,6 @@
   })();
 </script>
 
-<script src="app.js?v=20261228"></script>
+<script src="app.js?v=20261229"></script>
 </body>
 </html>
