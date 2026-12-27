@@ -70,7 +70,7 @@ The same Backdrop Catalog demo is also compiled from the original Compose Multip
 - Local preview: `cd docs && python3 -m http.server 8080` (serve over HTTP; do not open via `file://`)
 - Mobile touch: the bottom tabs, buttons and toggles support long-press and drag (liquid glass reacts while pressing/dragging)
 - Change background: the top-right "打开全局同背景" switch on the home page and the bottom "Pick an image" button open the system file picker
-- Light and dark themes follow the system `prefers-color-scheme`; you can also tap the round sun/moon button at the bottom-right to switch manually (the choice is saved)
+- Appearance: the top-left rounded dropdown shows the current mode (`跟随系统` / `浅色` / `暗色`) and opens a liquid-glass menu to switch between Follow system, Light and Dark; the choice is saved
 
 ### Credits & License
 
@@ -133,7 +133,7 @@ apksigner sign --ks your-release.jks --ks-key-alias yourAlias \
 - 本地预览：`cd docs && python3 -m http.server 8080`（需要通过 HTTP 服务打开，不能直接双击 `file://`）
 - 手机触屏：底部 Tab 栏、按钮、开关支持长按 / 拖动，按压拖动时会出现液态玻璃效果
 - 更换背景：首页右上角「打开全局同背景」开关和页面底部「Pick an image」按钮都能调起系统选图，选中的图片作为全站背景
-- 浅色 / 暗色模式：默认跟随系统深浅色自动切换（暗色下首页黑底白字，卡片、开关均为暗色样式），也可以点右下角圆形太阳/月亮按钮手动切换（选择会被记住）
+- 浅色 / 暗色模式：左上角圆角框显示当前模式（跟随系统 / 浅色 / 暗色），点击弹出液态玻璃菜单，可直接切换「跟随系统 / 浅色 / 暗色」，选择会被记住；暗色下首页黑底白字，卡片、开关均为暗色样式
 
 ### 致谢与开源协议
 
