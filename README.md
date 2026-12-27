@@ -66,11 +66,11 @@ No keystore is included in this repository. If you install over an existing buil
 
 The same Backdrop Catalog demo is also compiled from the original Compose Multiplatform source to WebAssembly and published in [`docs/`](docs/) (GitHub Pages).
 
-- Online: <https://omg17639303359.github.io/AndroidLiquidGlass-API23/>
+- Online: <https://omg17639303359.github.io/>
 - Local preview: `cd docs && python3 -m http.server 8080` (serve over HTTP; do not open via `file://`)
 - Mobile touch: the bottom tabs, buttons and toggles support long-press and drag (liquid glass reacts while pressing/dragging)
 - Change background: the top-right "打开全局同背景" switch on the home page and the bottom "Pick an image" button open the system file picker
-- Light and dark themes follow the system `prefers-color-scheme`
+- Light and dark themes follow the system `prefers-color-scheme`; you can also tap the round sun/moon button at the bottom-right to switch manually (the choice is saved)
 
 ### Credits & License
 
@@ -128,12 +128,12 @@ apksigner sign --ks your-release.jks --ks-key-alias yourAlias \
 
 ### 网页版（Compose Multiplatform / WebAssembly）
 
-同一份 Backdrop Catalog 演示也已用原版 Compose Multiplatform 源码编译为 WebAssembly，放在本仓库的 [`docs/`](docs/) 目录，并通过 GitHub Pages 提供在线访问：<https://omg17639303359.github.io/AndroidLiquidGlass-API23/>
+同一份 Backdrop Catalog 演示也已用原版 Compose Multiplatform 源码编译为 WebAssembly，放在本仓库的 [`docs/`](docs/) 目录，并通过 GitHub Pages 提供在线访问：<https://omg17639303359.github.io/>
 
 - 本地预览：`cd docs && python3 -m http.server 8080`（需要通过 HTTP 服务打开，不能直接双击 `file://`）
 - 手机触屏：底部 Tab 栏、按钮、开关支持长按 / 拖动，按压拖动时会出现液态玻璃效果
 - 更换背景：首页右上角「打开全局同背景」开关和页面底部「Pick an image」按钮都能调起系统选图，选中的图片作为全站背景
-- 浅色 / 暗色模式：跟随系统深浅色自动切换（暗色下首页黑底白字，卡片、开关均为暗色样式）
+- 浅色 / 暗色模式：默认跟随系统深浅色自动切换（暗色下首页黑底白字，卡片、开关均为暗色样式），也可以点右下角圆形太阳/月亮按钮手动切换（选择会被记住）
 
 ### 致谢与开源协议
 
