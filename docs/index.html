@@ -201,8 +201,10 @@
     function ensure() { if (el && !el.isConnected) root.appendChild(el); }
 
     var RES = [
-      { key: 'bfa5198fb2fe683c613a.wasm', label: '核心渲染引擎', size: 8640316, loaded: 0, state: 'wait' },
-      { key: 'f3fb0f50ca67f953ec87.wasm', label: '界面运行时', size: 3329823, loaded: 0, state: 'wait' }
+      { key: 'bfa5198fb2fe683c613a.wasm', label: '核心渲染引擎', size: 8640316, loaded: 0, state: 'wait',
+        url: 'https://aka.doubaocdn.com/s/EC7fHYqVRp' },
+      { key: 'f3fb0f50ca67f953ec87.wasm', label: '界面运行时', size: 3329823, loaded: 0, state: 'wait',
+        url: 'https://aka.doubaocdn.com/s/5PYrN4tHs5' }
     ];
     var TOTAL = RES.reduce(function (s, r) { return s + r.size; }, 0);
 
@@ -271,15 +273,19 @@
       return origConsoleError.apply(console, arguments);
     };
 
-    // 预加载两个 wasm 文件，带下载字节统计；之后拦截 fetch 直接把内存数据交给 Compose，避免重复下载
+    // 预加载两个 wasm 文件（优先从豆包 CDN 下载，失败自动回退本地同目录），带下载字节统计；
+    // 之后拦截 fetch 直接把内存数据交给 Compose，避免重复下载。
     var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-    RES.forEach(function (r) {
-      r.state = 'loading';
-      r.promise = (nativeFetch ? nativeFetch(r.key) : Promise.reject(new Error('fetch unavailable'))).then(function (resp) {
+
+    function loadWasm(r, url) {
+      r.loaded = 0;
+      if (!nativeFetch) return Promise.reject(new Error('fetch unavailable'));
+      return nativeFetch(url).then(function (resp) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         if (!resp.body || !resp.body.getReader) {
           return resp.arrayBuffer().then(function (buf) {
             r.loaded = buf.byteLength || r.size;
+            gotAnyByte = true;
             lastDataAt = performance.now();
             return buf;
           });
@@ -293,7 +299,6 @@
               var out = new Uint8Array(got);
               var off = 0;
               chunks.forEach(function (c) { out.set(c, off); off += c.length; });
-              r.loaded = r.size || got;
               return out.buffer;
             }
             chunks.push(res.value);
@@ -305,16 +310,32 @@
           });
         }
         return pump();
-      }).then(function (buf) {
-        r.buffer = buf;
-        r.loaded = r.size;
-        r.state = 'done';
-        return buf;
-      }).catch(function (err) {
-        r.state = 'error';
-        r.error = err && err.message ? err.message : String(err);
-        throw err;
       });
+    }
+
+    RES.forEach(function (r) {
+      r.state = 'loading';
+      r.source = '豆包 CDN';
+      r.promise = loadWasm(r, r.url)
+        .catch(function (cdnErr) {
+          // CDN 失败（或中断）时回退到当前站点同目录的 wasm
+          r.source = '本地镜像';
+          r.loaded = 0;
+          return loadWasm(r, r.key).catch(function (localErr) {
+            throw new Error('豆包CDN: ' + (cdnErr && cdnErr.message || cdnErr) + '；本地: ' + (localErr && localErr.message || localErr));
+          });
+        })
+        .then(function (buf) {
+          r.buffer = buf;
+          r.loaded = r.size;
+          r.state = 'done';
+          return buf;
+        })
+        .catch(function (err) {
+          r.state = 'error';
+          r.error = err && err.message ? err.message : String(err);
+          throw err;
+        });
     });
 
     // 让 Compose 的 wasm 请求复用预加载结果（带进度的那次网络下载）
@@ -501,6 +522,6 @@
   })();
 </script>
 
-<script src="app.js?v=20261230"></script>
+<script src="app.js?v=20261231"></script>
 </body>
 </html>
