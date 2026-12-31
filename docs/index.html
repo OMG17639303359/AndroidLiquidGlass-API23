@@ -176,7 +176,7 @@
       <div class="analysis-text" id="analysisText"></div>
     </div>
     <button id="bootRetry" type="button">重新加载</button>
-    <div class="boot-foot" id="bootFoot">共 2 个核心资源，约 11.42 MB · 首次打开需下载，之后会使用浏览器缓存</div>
+    <div class="boot-foot" id="bootFoot">共 2 个核心资源，约 11.42 MB · 首次打开需下载，之后会直接从浏览器缓存秒开</div>
   </div>
 </div>
 
@@ -273,69 +273,143 @@
       return origConsoleError.apply(console, arguments);
     };
 
-    // 预加载两个 wasm 文件（优先从豆包 CDN 下载，失败自动回退本地同目录），带下载字节统计；
-    // 之后拦截 fetch 直接把内存数据交给 Compose，避免重复下载。
     var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 
-    function loadWasm(r, url) {
-      r.loaded = 0;
+    // Cache API：把下载好的 wasm 存进浏览器持久缓存，刷新/下次打开直接秒开
+    var cachePromise = (typeof caches !== 'undefined' && caches.open)
+      ? caches.open('liquid-glass-wasm-v1').catch(function () { return null; })
+      : Promise.resolve(null);
+    function cacheKeyOf(r) { try { return new URL(r.key, location.href).href; } catch (e) { return location.origin + '/' + r.key; } }
+
+    function readChunk(reader, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          try { reader.cancel(); } catch (e) {}
+          reject(new Error('stalled'));
+        }, timeoutMs);
+        reader.read().then(function (res) {
+          if (done) return;
+          done = true; clearTimeout(timer); resolve(res);
+        }, function (err) {
+          if (done) return;
+          done = true; clearTimeout(timer); reject(err);
+        });
+      });
+    }
+
+    function concatChunks(chunks, got) {
+      var out = new Uint8Array(got);
+      var off = 0;
+      chunks.forEach(function (c) { out.set(c, off); off += c.length; });
+      return out.buffer;
+    }
+
+    // 单地址下载：卡住 8 秒或中断后用 Range 从已下载字节继续，最多 3 次
+    function downloadFrom(r, url) {
       if (!nativeFetch) return Promise.reject(new Error('fetch unavailable'));
-      return nativeFetch(url).then(function (resp) {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        if (!resp.body || !resp.body.getReader) {
-          return resp.arrayBuffer().then(function (buf) {
-            r.loaded = buf.byteLength || r.size;
+      var chunks = [];
+      var got = 0;
+      r.loaded = 0;
+      var attempt = 0;
+      function nextAttempt() {
+        attempt++;
+        var headers = {};
+        if (got > 0) headers['Range'] = 'bytes=' + got + '-';
+        return nativeFetch(url, { headers: headers }).then(function (resp) {
+          if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+          if (got > 0 && resp.status === 200) {
+            // 服务器不支持断点续传，从头开始
+            chunks = []; got = 0; r.loaded = 0;
+          }
+          if (!resp.body || !resp.body.getReader) {
+            return resp.arrayBuffer().then(function (buf) {
+              r.loaded = buf.byteLength || r.size;
+              gotAnyByte = true; lastDataAt = performance.now();
+              return buf;
+            });
+          }
+          var reader = resp.body.getReader();
+          var pump = function () {
+            return readChunk(reader, 8000).then(function (res) {
+              if (res.done) {
+                if (got >= r.size - 16) return concatChunks(chunks, got);
+                throw new Error('stream ended early');
+              }
+              chunks.push(res.value);
+              got += res.value.length;
+              r.loaded = Math.min(got, r.size || got);
+              gotAnyByte = true; lastDataAt = performance.now();
+              return pump();
+            });
+          };
+          return pump();
+        }).catch(function (err) {
+          if (attempt >= 3) throw err;
+          return nextAttempt();
+        });
+      }
+      return nextAttempt();
+    }
+
+    function loadWasmWithCache(r) {
+      r.state = 'loading';
+      return cachePromise.then(function (cache) {
+        if (!cache) return null;
+        return cache.match(cacheKeyOf(r)).catch(function () { return null; });
+      }).then(function (cached) {
+        if (cached) {
+          r.source = '浏览器缓存';
+          r.fromCache = true;
+          return cached.arrayBuffer().then(function (buf) {
+            r.loaded = r.size;
             gotAnyByte = true;
             lastDataAt = performance.now();
             return buf;
           });
         }
-        var reader = resp.body.getReader();
-        var chunks = [];
-        var got = 0;
-        function pump() {
-          return reader.read().then(function (res) {
-            if (res.done) {
-              var out = new Uint8Array(got);
-              var off = 0;
-              chunks.forEach(function (c) { out.set(c, off); off += c.length; });
-              return out.buffer;
-            }
-            chunks.push(res.value);
-            got += res.value.length;
-            r.loaded = Math.min(got, r.size || got);
-            gotAnyByte = true;
-            lastDataAt = performance.now();
-            return pump();
+        r.source = '豆包 CDN';
+        r.fromCache = false;
+        return downloadFrom(r, r.url).catch(function (cdnErr) {
+          // CDN 失败时回退到当前站点同目录的 wasm
+          r.source = '本地镜像';
+          r.loaded = 0;
+          return downloadFrom(r, r.key).catch(function (localErr) {
+            throw new Error('豆包CDN: ' + (cdnErr && cdnErr.message || cdnErr) + '；本地: ' + (localErr && localErr.message || localErr));
           });
-        }
-        return pump();
+        }).then(function (buf) {
+          // 写入浏览器持久缓存，下次刷新直接命中
+          cachePromise.then(function (cache) {
+            if (!cache) return;
+            try {
+              cache.put(cacheKeyOf(r), new Response(buf.slice(0), { headers: { 'Content-Type': 'application/wasm' } })).catch(function () {});
+            } catch (e) {}
+          });
+          return buf;
+        });
       });
     }
 
+    // 串行下载：先下核心渲染引擎，再下界面运行时，避免两个大文件同时抢带宽/互相拖尾
+    var downloadChain = Promise.resolve();
     RES.forEach(function (r) {
-      r.state = 'loading';
-      r.source = '豆包 CDN';
-      r.promise = loadWasm(r, r.url)
-        .catch(function (cdnErr) {
-          // CDN 失败（或中断）时回退到当前站点同目录的 wasm
-          r.source = '本地镜像';
-          r.loaded = 0;
-          return loadWasm(r, r.key).catch(function (localErr) {
-            throw new Error('豆包CDN: ' + (cdnErr && cdnErr.message || cdnErr) + '；本地: ' + (localErr && localErr.message || localErr));
-          });
-        })
-        .then(function (buf) {
-          r.buffer = buf;
-          r.loaded = r.size;
-          r.state = 'done';
-          return buf;
-        })
-        .catch(function (err) {
-          r.state = 'error';
-          r.error = err && err.message ? err.message : String(err);
-          throw err;
-        });
+      r.state = 'wait';
+      r.promise = downloadChain.then(function () {
+        return loadWasmWithCache(r);
+      }).then(function (buf) {
+        r.buffer = buf;
+        r.loaded = r.size;
+        r.state = 'done';
+        lastDataAt = performance.now();
+        return buf;
+      }).catch(function (err) {
+        r.state = 'error';
+        r.error = err && err.message ? err.message : String(err);
+        throw err;
+      });
+      downloadChain = r.promise.catch(function () {});
     });
 
     // 让 Compose 的 wasm 请求复用预加载结果（带进度的那次网络下载）
@@ -376,20 +450,23 @@
         f.style.width = rp.toFixed(1) + '%';
         row.classList.toggle('done', r.state === 'done');
         row.classList.toggle('error', r.state === 'error');
-        if (r.state === 'done') p.textContent = '已完成 · ' + fmtMB(r.size) + ' MB';
+        if (r.state === 'done') p.textContent = (r.fromCache ? '缓存命中 · ' : '已完成 · ') + fmtMB(r.size) + ' MB';
         else if (r.state === 'error') p.textContent = '失败';
-        else p.textContent = Math.round(rp) + '% · ' + fmtMB(r.loaded) + ' MB';
+        else if (r.state === 'wait') p.textContent = '等待中';
+        else p.textContent = (r.source === '本地镜像' ? '本地镜像 · ' : '') + Math.round(rp) + '% · ' + fmtMB(r.loaded) + ' MB';
       });
 
       if (allDone()) {
-        elMsg.textContent = '资源下载完成，正在启动渲染…';
-        elFoot.textContent = '资源已全部就绪，正在初始化液态玻璃界面';
+        var anyCache = RES.some(function (r) { return r.fromCache; });
+        elMsg.textContent = anyCache ? '已从浏览器缓存载入，正在启动渲染…' : '资源下载完成，正在启动渲染…';
+        elFoot.textContent = anyCache ? '浏览器缓存命中，无需重新下载' : '资源已全部就绪，正在初始化液态玻璃界面';
       } else if (fatal) {
         // 保持错误文案
       } else if (!gotAnyByte && (performance.now() - startedAt) < 2500) {
         elMsg.textContent = '正在连接资源服务器…';
       } else if (loaded > 0 && !allDone()) {
-        elMsg.textContent = '正在下载核心资源…';
+        var active = RES.filter(function (r) { return r.state === 'loading'; })[0];
+        elMsg.textContent = active ? (active.fromCache ? '正在从浏览器缓存读取…' : '正在下载：' + active.label + ' ' + fmtMB(active.size) + ' MB') : '正在下载核心资源…';
       }
 
       // 速度：取最近 1.2 秒窗口
