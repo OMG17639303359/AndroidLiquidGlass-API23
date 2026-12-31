@@ -2,603 +2,849 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<title>Backdrop Catalog</title>
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#f3f0e8">
+<meta name="description" content="AndroidLiquidGlass-API23 1.0.0 · 把原版 AGSL 液态玻璃折射、模糊与色散改成 CPU 逐像素计算，兼容 Android 6.0（API 23）；同一套源码编译成网页版。">
+<title>AndroidLiquidGlass-API23 1.0.0 · 液态玻璃下放档案</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312141a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23c8ff3d'/%3E%3Ccircle cx='16' cy='16' r='9' stroke='%23fff' stroke-opacity='.55' stroke-width='1.2'/%3E%3Cpath d='M11 14.5c.8-3 3-4.8 5.6-5' stroke='%2312141a' stroke-width='1.6' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E">
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-  canvas { display: block; touch-action: none !important; }
-  @media (prefers-color-scheme: dark) { html, body { background: #000; } }
+:root{
+  --paper:#f3f0e8; --paper2:#e8e3d7; --paper3:#dcd6c7;
+  --ink:#12141a; --ink2:#1a1d25; --mut:#5f645f; --fnt:#8b8d86;
+  --line:rgba(18,20,26,.15); --line2:rgba(18,20,26,.32);
+  --blue:#1f3cff; --lime:#c8ff3d; --coral:#ff5c3a; --violet:#6b4dff; --teal:#12b8a6;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"Arial Black","Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+  line-height:1.65;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:radial-gradient(rgba(18,20,26,.055) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+::selection{background:var(--lime);color:var(--ink)}
+.wrap{width:min(1240px,100% - 64px);margin:0 auto}
+.mono{font-family:var(--mono)}
 
-  /* ===== 启动加载层：真实画面模糊 + 液态玻璃面板 + 下载进度/速度/分析 ===== */
-  #bootStatus {
-    position: fixed; inset: 0; z-index: 99998;
-    display: flex; align-items: center; justify-content: center; padding: 20px;
-    box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-    -webkit-backdrop-filter: blur(24px) saturate(1.25);
-    backdrop-filter: blur(24px) saturate(1.25);
-    background: rgba(12, 12, 16, .26);
-    transition: opacity .55s ease, visibility .55s ease;
-  }
-  @media (prefers-color-scheme: light) { #bootStatus { background: rgba(255, 255, 255, .22); } }
-  #bootStatus.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+/* progress */
+.progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:300;background:rgba(18,20,26,.08)}
+.progress i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--blue),var(--teal) 36%,var(--lime) 62%,var(--coral));will-change:transform}
 
-  .boot-bg {
-    position: absolute; inset: -40px; z-index: 0;
-    background: url('composeResources/glass.app.generated.resources/drawable/wallpaper_light.webp') center / cover no-repeat;
-    filter: blur(22px) saturate(1.25) brightness(.82); transform: scale(1.08);
-    transition: opacity .8s ease; opacity: 1;
-  }
-  @media (prefers-color-scheme: dark) { .boot-bg { filter: blur(22px) saturate(1.2) brightness(.42); } }
-  #bootStatus.ready .boot-bg { opacity: 0; }
+/* header */
+.head{position:fixed;top:0;left:0;right:0;z-index:250;background:var(--paper);
+  border-bottom:1px solid var(--line);box-shadow:0 2px 14px rgba(18,20,26,.05)}
+.head-in{width:min(1240px,100% - 64px);height:64px;margin:0 auto;display:flex;align-items:center;gap:26px}
+.mark{display:flex;align-items:center;gap:11px;flex:none}
+.mark-badge{display:flex;align-items:center;justify-content:center;width:auto;min-width:42px;padding:0 11px;height:36px;border-radius:11px;flex:none;white-space:nowrap;line-height:1;background:var(--ink);color:var(--lime);
+  font:800 10px/1 var(--mono);letter-spacing:-.05em;white-space:nowrap;position:relative;overflow:hidden}
+.mark-badge::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.28),transparent 46%)}
+.mark-badge b{color:#fff;font-weight:800}
+.mark-name{display:flex;flex-direction:column;font-weight:800;font-size:15px;line-height:1.15;letter-spacing:-.02em}
+.mark-name small{font:500 9.5px/1.4 var(--mono);color:var(--mut);letter-spacing:.06em}
+.head nav{display:flex;gap:26px;margin-left:18px}
+.head nav a{font-size:13.5px;font-weight:600;color:var(--mut);position:relative;padding:4px 0;transition:color .2s}
+.head nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--blue);transform:scaleX(0);transform-origin:0 50%;transition:transform .28s var(--ease)}
+.head nav a:hover,.head nav a.on{color:var(--ink)}
+.head nav a:hover::after,.head nav a.on::after{transform:scaleX(1)}
+.head-act{margin-left:auto;display:flex;align-items:center;gap:10px}
+.ver{font:600 10px/1 var(--mono);letter-spacing:.08em;border:1px solid var(--line2);border-radius:99px;padding:7px 10px}
+.head-cta{display:inline-flex;align-items:center;justify-content:center;flex:none;width:88px;height:38px;padding:0;border-radius:999px;background:var(--ink);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;transition:background .2s,transform .2s}
+.head-cta:hover{background:var(--blue)}
+.head-gh{display:inline-flex;align-items:center;justify-content:center;flex:none;width:88px;height:38px;padding:0;border-radius:999px;border:1.5px solid var(--ink);font-size:11.5px;font-weight:700;color:var(--ink);white-space:nowrap;transition:background .2s,color .2s,transform .2s}
+.head-gh:hover{background:var(--ink);color:var(--lime)}
+.head-gh span{font-family:var(--mono);font-size:11px;line-height:1}
+.head-zip{background:var(--blue);border-color:var(--blue);color:#fff}
+.head-zip:hover{background:#1730d8}
 
-  .boot-veil {
-    position: absolute; inset: 0; z-index: 1;
-    background: linear-gradient(180deg, rgba(0, 0, 0, .10) 0%, rgba(0, 0, 0, .40) 100%);
-  }
-  @media (prefers-color-scheme: light) { .boot-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .34) 100%); } }
+/* hero */
+.hero{position:relative;padding:122px 0 54px;overflow:hidden}
+.hero-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.hero-bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.62}
+.hero-bg i:nth-child(1){width:520px;height:520px;right:-130px;top:-120px;background:radial-gradient(circle,#3d5bff,transparent 68%)}
+.hero-bg i:nth-child(2){width:420px;height:420px;left:-170px;top:260px;background:radial-gradient(circle,#b6f53a,transparent 68%);opacity:.5}
+.hero-bg i:nth-child(3){width:380px;height:380px;right:22%;bottom:-220px;background:radial-gradient(circle,#ff7657,transparent 68%);opacity:.42}
+.hero-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:52px;align-items:center}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--mut)}
+.eyebrow-no{display:inline-grid;place-items:center;padding:4px 7px;background:var(--ink);color:var(--lime);border-radius:5px;font-size:10px}
+.hero h1{margin:22px 0 0;font-family:var(--disp);font-weight:900;font-size:clamp(48px,6.5vw,94px);line-height:.95;letter-spacing:-.055em}
+.hero h1 .outline{color:transparent;-webkit-text-stroke:2.2px var(--ink);letter-spacing:-.045em}
+.hero h1 .mark{display:inline-block;position:relative;z-index:0;padding:0 .04em;letter-spacing:-.05em}
+.hero h1 .mark::before{content:"";position:absolute;left:-.03em;right:-.03em;bottom:.05em;height:.36em;background:var(--lime);z-index:-1;transform:rotate(-1.2deg);border:1.5px solid var(--ink)}
+.lead{margin:26px 0 0;max-width:560px;font-size:15.5px;line-height:1.9;color:var(--mut)}
+.lead b{color:var(--ink);font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.hero .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.hero .actions .btn{width:100%;min-width:0;max-width:none;height:56px;min-height:56px;padding:0 10px;font-size:13px;gap:7px}
+.hero .actions .btn svg{width:16px;height:16px;flex:none}
+.hero-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:11.5px;color:var(--mut)}
+.hero-links a,.hero-links span{display:inline-flex;align-items:center;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.46);font-weight:650;color:var(--ink);font-size:11px}
+.hero-links a:hover{border-color:var(--blue);color:var(--blue);background:#fff}
+.badges{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:14px 0 0}
+.badges li{font:600 10px/1 var(--mono);letter-spacing:.04em;padding:7px 10px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.5);color:var(--mut)}
 
-  .boot-card {
-    position: relative; z-index: 2; box-sizing: border-box;
-    width: min(332px, 90vw); padding: 22px 20px 18px;
-    border-radius: 28px; color: #fff;
-    background: rgba(24, 24, 30, .55);
-    border: 1px solid rgba(255, 255, 255, .16);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .20);
-    -webkit-backdrop-filter: blur(26px) saturate(1.5);
-    backdrop-filter: blur(26px) saturate(1.5);
-  }
-  @media (prefers-color-scheme: light) {
-    .boot-card {
-      color: #111;
-      background: rgba(255, 255, 255, .62);
-      border-color: rgba(255, 255, 255, .78);
-      box-shadow: 0 24px 64px rgba(30, 40, 80, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
-    }
-  }
+.btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:56px;padding:0 26px;border:1.5px solid transparent;border-radius:999px;
+  cursor:pointer;overflow:hidden;isolation:isolate;background:transparent;
+  font-size:14px;font-weight:750;letter-spacing:.01em;white-space:nowrap;
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease),background .25s,border-color .25s;
+  -webkit-tap-highlight-color:transparent;user-select:none;
+}
+.btn::after{content:"";position:absolute;top:-12%;bottom:-12%;left:-70%;width:38%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);
+  transform:skewX(-18deg);transition:left .65s var(--ease);pointer-events:none;z-index:1}
+.btn:hover::after{left:130%}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.992)}
+.btn .lg-label{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;pointer-events:none}
+.btn svg{width:17px;height:17px;flex:none}
+.btn-primary{color:#fff;background:linear-gradient(180deg,#3d5dff 0%,#1f3cff 52%,#1630d6 100%);border-color:rgba(255,255,255,.24);
+  box-shadow:0 14px 30px rgba(31,60,255,.30),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(8,18,96,.35)}
+.btn-primary:hover{box-shadow:0 20px 38px rgba(31,60,255,.36),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(8,18,96,.35)}
+.btn-soft{color:var(--ink);background:linear-gradient(180deg,#fffefb,#f2eee4);border-color:rgba(18,20,26,.88);
+  box-shadow:0 10px 24px rgba(18,20,26,.13),inset 0 1px 0 #fff}
+.btn-soft:hover{background:#fff;box-shadow:0 16px 30px rgba(18,20,26,.17),inset 0 1px 0 #fff}
+.btn-light{color:var(--ink);background:linear-gradient(180deg,#fffefb,#f1ede3);border-color:var(--ink);
+  box-shadow:0 12px 26px rgba(0,0,0,.18),inset 0 1px 0 #fff}
+.btn-light:hover{background:#fff;box-shadow:0 18px 34px rgba(0,0,0,.24),inset 0 1px 0 #fff}
+.btn-lime{color:var(--ink);background:linear-gradient(180deg,#e8ffa1 0%,#c8ff3d 52%,#b4eb2c 100%);border-color:var(--ink);
+  box-shadow:0 12px 26px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.8)}
+.btn-lime:hover{box-shadow:0 18px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.9)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 
-  .boot-orb {
-    width: 46px; height: 46px; margin: 0 auto 12px; position: relative; border-radius: 50%;
-    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,.28) 42%, rgba(130,180,255,.22) 70%, rgba(255,255,255,.08));
-    box-shadow: 0 8px 24px rgba(70, 130, 255, .28), inset 0 1px 2px rgba(255,255,255,.85);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .boot-orb::before {
-    content: ''; position: absolute; inset: -5px; border-radius: 50%;
-    background: conic-gradient(from 0deg, rgba(110,231,255,0), #6ee7ff, #8b9cff, #ff8ee7, rgba(110,231,255,0));
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-    animation: bootspin 1.15s linear infinite;
-  }
-  #bootStatus.error .boot-orb::before, #bootStatus.ready .boot-orb::before { animation: none; opacity: .35; }
-  .boot-orb span {
-    width: 12px; height: 12px; border-radius: 50%;
-    background: rgba(255,255,255,.92);
-    box-shadow: 0 0 12px rgba(255,255,255,.9);
-  }
-  @media (prefers-color-scheme: light) { .boot-orb span { background: rgba(70,110,220,.85); box-shadow: 0 0 10px rgba(90,130,255,.55); } }
-  @keyframes bootspin { to { transform: rotate(360deg); } }
+/* hero art */
+.hero-art{position:relative;min-height:590px;display:flex;align-items:center;justify-content:center;perspective:1200px}
+.art-card{
+  position:relative;width:min(520px,100%);padding:20px 22px 30px;border-radius:30px;
+  background:
+    radial-gradient(90% 80% at 86% 8%,rgba(200,255,61,.9),transparent 54%),
+    radial-gradient(70% 70% at 8% 96%,rgba(255,92,58,.88),transparent 56%),
+    linear-gradient(145deg,#2543ff,#1b33e0 48%,#5b3cff);
+  border:1px solid rgba(255,255,255,.34);
+  box-shadow:0 34px 70px rgba(26,38,150,.35),inset 0 1px 0 rgba(255,255,255,.35);
+  transform:rotate(-1.6deg);overflow:visible;
+}
+.art-card::before{content:"";position:absolute;inset:0;border-radius:30px;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1px);background-size:14px 14px;opacity:.55}
+.art-meta{position:relative;display:flex;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:12px;
+  border-bottom:1px dashed rgba(255,255,255,.4);font:600 9.5px/1.4 var(--mono);letter-spacing:.08em;color:#fff}
+.art-frame{
+  position:relative;z-index:1;width:min(248px,57%);margin:4px auto 0;padding:7px;border-radius:28px;
+  background:#0c0e14;border:1px solid rgba(255,255,255,.28);
+  box-shadow:0 24px 42px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.08);
+  transform:rotate(2.4deg);
+}
+.art-frame img{display:block;width:100%;height:auto;border-radius:21px}
+.art-card .tag{
+  position:absolute;z-index:3;display:inline-flex;align-items:baseline;gap:5px;
+  background:#111318;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:8px;
+  padding:8px 10px;font-size:11px;font-weight:700;box-shadow:0 10px 22px rgba(0,0,0,.26);
+}
+.art-card .tag b{font:800 12px/1 var(--mono);color:var(--lime)}
+.art-card .t1{left:-16px;top:72px;transform:rotate(-4deg)}
+.art-card .t2{right:-14px;top:46%;transform:rotate(3deg)}
+.art-card .t3{left:22px;bottom:24px;transform:rotate(2deg)}
+.art-stamp{
+  position:absolute;right:6px;bottom:2px;z-index:4;width:108px;height:108px;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:var(--lime);color:var(--ink);border:2px solid var(--ink);box-shadow:5px 6px 0 var(--ink);
+  font:900 19px/1 var(--disp);letter-spacing:-.03em;transform:rotate(7deg);
+}
+.art-stamp em{font:700 8px/1.5 var(--mono);font-style:normal;letter-spacing:.08em}
 
-  .boot-tag {
-    text-align: center; font-size: 9px; letter-spacing: 1.6px; font-weight: 700;
-    opacity: .52; margin-bottom: 5px;
-  }
-  .boot-title { text-align: center; font-size: 21px; font-weight: 700; letter-spacing: .3px; line-height: 1.3; }
-  .boot-sub { text-align: center; font-size: 12px; opacity: .62; margin-top: 5px; min-height: 17px; }
+/* ledger band */
+.ledger{background:var(--ink);color:var(--paper);position:relative;overflow:hidden}
+.ledger::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:20px 20px;opacity:.5;pointer-events:none}
+.ledger-grid{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:34px 0 36px}
+.ledger-item{padding:2px 26px 0;border-left:1px solid rgba(255,255,255,.18)}
+.ledger-item:first-child{padding-left:0;border-left:0}
+.ledger-item .lb{display:block;font:600 9.5px/1.4 var(--mono);letter-spacing:.1em;color:rgba(255,255,255,.5);margin-bottom:8px}
+.ledger-item strong{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(34px,3.8vw,56px);line-height:1;letter-spacing:-.045em;color:var(--lime)}
+.ledger-item p{margin:8px 0 0;font-size:12px;color:rgba(255,255,255,.72)}
 
-  .boot-bar {
-    height: 8px; margin: 16px 0 13px; border-radius: 8px; overflow: hidden;
-    background: rgba(255, 255, 255, .16);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18);
-  }
-  @media (prefers-color-scheme: light) { .boot-bar { background: rgba(20, 30, 70, .10); } }
-  .boot-bar-fill {
-    height: 100%; width: 0%; border-radius: 8px;
-    background: linear-gradient(90deg, #5ee7ff 0%, #7f9cff 48%, #ff8ee7 100%);
-    box-shadow: 0 0 14px rgba(127, 156, 255, .65);
-    transition: width .25s linear;
-  }
+/* section basics */
+.sec{padding:104px 0 0}
+.sec-no{margin:0 0 14px;font:600 10.5px/1.5 var(--mono);letter-spacing:.1em;color:var(--blue)}
+.sec-no.light{color:var(--lime)}
+.sec h2{margin:0;font-family:var(--disp);font-weight:900;font-size:clamp(34px,4.6vw,64px);line-height:1.02;letter-spacing:-.05em}
 
-  .boot-stats { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px; margin-bottom: 13px; }
-  .stat { min-width: 0; }
-  .stat-label { font-size: 9px; letter-spacing: .6px; opacity: .52; margin-bottom: 3px; white-space: nowrap; }
-  .stat-value { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* how */
+.how-grid{display:grid;grid-template-columns:.86fr 1.14fr;gap:64px;align-items:start}
+.how-side{position:sticky;top:98px}
+.how-side p{max-width:410px;margin:22px 0 0;font-size:14.5px;line-height:1.9;color:var(--mut)}
+.formula{display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:24px;padding:10px 12px;background:var(--ink);color:#fff;border-radius:8px;font:600 11px/1 var(--mono);box-shadow:4px 4px 0 var(--lime)}
+.formula i{font-style:normal;color:var(--lime)}
+.how-list{border-bottom:1px solid var(--line2)}
+.how-row{display:grid;grid-template-columns:58px 1fr;gap:20px;padding:28px 4px 30px;border-top:1px solid var(--line2);transition:background .3s,padding .3s}
+.how-row:hover{background:rgba(255,255,255,.45);padding-left:12px;padding-right:12px}
+.how-row .rn{font:700 11px/1 var(--mono);padding-top:5px;color:var(--blue)}
+.how-row h3{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.how-row p{margin:9px 0 0;font-size:13.5px;line-height:1.85;color:var(--mut)}
+.how-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.how-tags span{font:600 9.5px/1.3 var(--mono);letter-spacing:.03em;padding:5px 7px;border:1px solid var(--line);border-radius:4px;color:var(--mut);background:rgba(255,255,255,.35)}
 
-  .res-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-  .res-row { padding: 8px 10px 7px; border-radius: 12px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .08); }
-  @media (prefers-color-scheme: light) { .res-row { background: rgba(20, 30, 70, .05); border-color: rgba(20, 30, 70, .06); } }
-  .res-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
-  .res-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .res-name em { font-style: normal; font-size: 9px; opacity: .45; margin-left: 4px; letter-spacing: .5px; }
-  .res-size { font-size: 10px; opacity: .62; font-variant-numeric: tabular-nums; flex: none; }
-  .res-mini { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
-  @media (prefers-color-scheme: light) { .res-mini { background: rgba(20, 30, 70, .10); } }
-  .res-mini i { display: block; height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #5ee7ff, #8b9cff); transition: width .25s linear; }
-  .res-row.done .res-size { color: #6ee7a8; opacity: 1; }
-  .res-row.error .res-size { color: #ff8080; opacity: 1; }
+/* modules dark */
+.modules{margin-top:104px;background:var(--ink);color:var(--paper);padding:84px 0 88px;position:relative;overflow:hidden}
+.modules::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(60% 50% at 92% 0%,rgba(31,60,255,.55),transparent 70%),radial-gradient(46% 44% at 4% 100%,rgba(200,255,61,.16),transparent 70%),radial-gradient(rgba(255,255,255,.11) 1px,transparent 1px);
+  background-size:auto,auto,22px 22px}
+.modules .wrap{position:relative}
+.mod-head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap}
+.mod-head h2{color:#fff}
+.mod-filter{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:16px}
+.chipf{background:none;border:0;border-bottom:2px solid transparent;padding:4px 0;cursor:pointer;color:rgba(255,255,255,.55);font:600 12px/1.4 var(--sans);transition:color .2s,border-color .2s}
+.chipf:hover{color:#fff}
+.chipf[aria-pressed="true"]{color:var(--lime);border-color:var(--lime)}
+.cap-count{font:600 10px/1 var(--mono);letter-spacing:.08em;color:rgba(255,255,255,.45);white-space:nowrap}
+.cap-count b{color:var(--lime)}
+.mod-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:46px;margin-top:34px}
+.mod{padding:22px 2px 24px;border-top:1px solid rgba(255,255,255,.18);transition:padding .3s var(--ease),background .3s}
+.mod:hover{padding-left:12px;padding-right:12px;background:rgba(255,255,255,.035)}
+.mod-top{display:flex;align-items:center;gap:10px}
+.mod-no{font:700 10px/1 var(--mono);color:var(--lime)}
+.mod-cat{font:600 9px/1 var(--mono);letter-spacing:.12em;color:rgba(255,255,255,.45)}
+.mod-plus{margin-left:auto;font:400 18px/1 var(--mono);color:rgba(255,255,255,.35);transition:transform .35s,color .25s}
+.mod:hover .mod-plus{transform:rotate(90deg);color:var(--lime)}
+.mod h3{margin:12px 0 0;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#fff;transition:color .25s}
+.mod:hover h3{color:var(--lime)}
+.mod p{margin:8px 0 0;font-size:12.8px;line-height:1.82;color:rgba(255,255,255,.66)}
+[hidden]{display:none!important}
 
-  .analysis {
-    display: none; margin-bottom: 12px; padding: 10px 11px; border-radius: 12px; font-size: 11px; line-height: 1.55;
-    background: rgba(255, 176, 32, .13); border: 1px solid rgba(255, 176, 32, .30); color: rgba(255, 224, 170, .95);
-  }
-  @media (prefers-color-scheme: light) { .analysis { color: #7a4b00; background: rgba(255, 176, 32, .13); border-color: rgba(200, 130, 0, .28); } }
-  .analysis.show { display: block; }
-  .analysis.error { background: rgba(255, 80, 80, .14); border-color: rgba(255, 80, 80, .35); color: #ffc0c0; }
-  @media (prefers-color-scheme: light) { .analysis.error { color: #a12020; background: rgba(255, 80, 80, .10); border-color: rgba(200, 50, 50, .30); } }
-  .analysis-title { font-weight: 700; margin-bottom: 3px; letter-spacing: .2px; }
-  .analysis-text { opacity: .92; white-space: pre-line; word-break: break-word; }
+/* shots reel */
+.shots-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.reel-ctrl{display:flex;align-items:center;gap:10px;padding-bottom:6px}
+.reel-ctrl span{font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--mut);margin-right:4px}
+.reel-ctrl button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-size:16px;line-height:1;display:grid;place-items:center;transition:background .2s,color .2s,transform .2s}
+.reel-ctrl button:hover{background:var(--ink);color:var(--lime)}
+.reel-ctrl button:active{transform:scale(.94)}
+.reel{display:flex;gap:18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:30px 2px 24px;scrollbar-width:thin;scrollbar-color:var(--blue) rgba(18,20,26,.08);-webkit-overflow-scrolling:touch}
+.reel::-webkit-scrollbar{height:7px}
+.reel::-webkit-scrollbar-track{background:rgba(18,20,26,.08);border-radius:99px}
+.reel::-webkit-scrollbar-thumb{background:var(--blue);border-radius:99px}
+.snap{flex:0 0 clamp(196px,22.5vw,256px);margin:0;scroll-snap-align:start}
+.snap-img{border-radius:18px;overflow:hidden;border:1px solid var(--line2);background:#0c0e14;box-shadow:0 16px 34px rgba(18,20,26,.14);transition:transform .4s var(--ease),box-shadow .4s}
+.snap:hover .snap-img{transform:translateY(-5px) rotate(-.6deg);box-shadow:0 24px 44px rgba(18,20,26,.2)}
+.snap img{display:block;width:100%;height:auto}
+.snap figcaption{display:flex;align-items:baseline;gap:7px;padding:11px 2px 0;font-size:12px}
+.snap figcaption span{font:700 9.5px/1 var(--mono);color:var(--blue)}
+.snap figcaption b{font-weight:700;flex:1}
+.snap figcaption em{font:600 9px/1 var(--mono);font-style:normal;padding:4px 6px;border-radius:4px;background:var(--paper2);color:var(--mut)}
 
-  #bootRetry {
-    display: none; width: 100%; height: 40px; border-radius: 20px; cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .12);
-    color: inherit; font-size: 13px; font-weight: 600; font-family: inherit;
-    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  }
-  @media (prefers-color-scheme: light) { #bootRetry { border-color: rgba(20, 30, 70, .15); background: rgba(255, 255, 255, .65); } }
-  #bootStatus.error #bootRetry { display: block; margin-bottom: 10px; }
+/* manifest */
+.man-grid{display:grid;grid-template-columns:.78fr 1.22fr;gap:64px;align-items:start}
+.man-side{position:sticky;top:98px}
+.man-side>p{max-width:360px;margin:22px 0 0;font-size:14px;line-height:1.9;color:var(--mut)}
+.stamp{width:118px;height:118px;margin-top:30px;border:2.5px solid var(--blue);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--blue);font:900 14px/1.2 var(--disp);letter-spacing:.03em;transform:rotate(-8deg);position:relative}
+.stamp::before{content:"";position:absolute;inset:7px;border:1px dashed var(--blue);border-radius:50%;opacity:.6}
+.stamp small{font:600 7.5px/1.5 var(--mono);letter-spacing:.06em}
+.man-table{border-top:1px solid var(--line2)}
+.mrow{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:15px 2px;border-bottom:1px solid var(--line);align-items:start}
+.mk{font:600 10px/1.7 var(--mono);letter-spacing:.05em;color:var(--mut)}
+.mv{font-size:13px;line-height:1.7;color:var(--ink);min-width:0}
+.mv code{font:500 11.5px/1.6 var(--mono);background:var(--paper2);padding:2px 6px;border-radius:4px;word-break:break-all}
+.mv .sha{display:inline;background:none;padding:0;font-size:11px;letter-spacing:-.01em}
+.copy{margin-left:8px;border:1.5px solid var(--ink);background:transparent;border-radius:99px;padding:4px 10px;font:600 10.5px/1.2 var(--sans);cursor:pointer;transition:background .2s,color .2s;white-space:nowrap}
+.copy:hover{background:var(--ink);color:var(--lime)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.note{border-left:3px solid var(--blue);background:rgba(255,255,255,.38);padding:18px 18px 16px;border-radius:0 12px 12px 0}
+.note.alt{border-color:var(--coral)}
+.note h3{margin:0;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.note ul{margin:10px 0 0;padding-left:16px}
+.note li{font-size:12.3px;line-height:1.8;color:var(--ink);margin:6px 0}
+.note b{font-weight:700}
+.note code{font:500 11px/1.4 var(--mono);background:var(--paper2);padding:1px 4px;border-radius:3px}
 
-  .boot-foot { text-align: center; font-size: 10px; opacity: .40; line-height: 1.5; letter-spacing: .2px; }
+/* final */
+.final{margin-top:104px;background:var(--blue);color:#fff;position:relative;overflow:hidden;padding:92px 0 86px}
+.final::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(46% 70% at 90% 12%,rgba(200,255,61,.9),transparent 62%),radial-gradient(44% 64% at 4% 96%,rgba(255,92,58,.72),transparent 64%),radial-gradient(rgba(255,255,255,.22) 1px,transparent 1px);
+  background-size:auto,auto,22px 22px;opacity:.85}
+.final .wrap{position:relative;text-align:center}
+.final h2{color:#fff;font-family:var(--disp);font-weight:900;line-height:.99;font-size:clamp(38px,6vw,82px);letter-spacing:-.055em}
+.final h2 em{font-style:normal;color:var(--lime)}
+.final-sub{margin:20px auto 0;max-width:520px;font-size:14px;line-height:1.8;color:rgba(255,255,255,.82)}
+.final .actions{margin-top:32px}
+.final-meta{margin:22px 0 0;font:500 10.5px/1.6 var(--mono);letter-spacing:.04em;color:rgba(255,255,255,.68)}
+
+/* footer */
+.foot{background:var(--paper);padding:44px 0 52px}
+.foot-in{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;flex-wrap:wrap}
+.foot-mark{display:inline-block;padding:5px 8px;background:var(--ink);color:var(--lime);border-radius:6px;font:800 11px/1 var(--mono);margin-bottom:9px}
+.foot p{margin:0;font-size:11.5px;line-height:1.8;color:var(--mut)}
+.foot p b{color:var(--ink)}
+.foot-credit{flex:1;min-width:220px;padding-top:2px}
+.foot-links{display:flex;flex-direction:column;gap:8px;align-items:flex-end;font-size:12px;font-weight:700}
+.foot-links a{border-bottom:1.5px solid var(--line2);padding-bottom:1px}
+.foot-links a:hover{color:var(--blue);border-color:var(--blue)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;z-index:400;padding:11px 16px;border-radius:10px;background:var(--ink);color:#fff;font-size:12.5px;box-shadow:0 16px 38px rgba(0,0,0,.3);transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .25s,transform .3s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* reveal + hero load */
+.reveal{opacity:1}
+.js .reveal{opacity:0;transform:translateY(18px)}
+.js .reveal.in{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.js .hero-copy>*{animation:rise .85s var(--ease) both}
+.js .hero-copy>*:nth-child(2){animation-delay:.06s}
+.js .hero-copy>*:nth-child(3){animation-delay:.12s}
+.js .hero-copy>*:nth-child(4){animation-delay:.18s}
+.js .hero-copy>*:nth-child(n+5){animation-delay:.24s}
+.js .hero-art{animation:rise .95s .12s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* responsive */
+@media(max-width:1040px){
+  .head nav{display:none}
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero-copy{max-width:720px}
+  .hero-art{min-height:0;margin-top:4px}
+  .art-card{width:min(500px,100%)}
+  .how-grid,.man-grid{grid-template-columns:1fr;gap:40px}
+  .how-side,.man-side{position:static}
+  .mod-grid{column-gap:30px}
+}
+@media(max-width:760px){
+  .wrap,.head-in{width:min(1240px,100% - 36px)}
+  .head-in{height:58px;gap:10px}
+  .mark-name small{display:none}
+  .mark-name{font-size:13.5px}
+  .ver{display:none}
+  .head-in{gap:8px}
+  .head-act{gap:6px}
+  .mark-badge{min-width:54px;height:34px;border-radius:9px;padding:0 9px;font-size:10.5px}
+  .head-cta{width:70px;height:34px;padding:0;font-size:11px}
+  .head-gh{width:70px;height:34px;padding:0;font-size:11px}
+  .head-gh span{font-size:10px}
+  .hero{padding:96px 0 38px}
+  .hero h1{font-size:clamp(44px,13vw,68px)}
+  .hero h1 .outline{-webkit-text-stroke-width:1.8px}
+  .lead{font-size:14px;margin-top:20px}
+  .actions{gap:10px;margin-top:24px}
+  .hero .actions{grid-template-columns:1fr;gap:10px}
+  .hero .actions .btn{width:100%;min-width:0;max-width:none;padding:0 20px;font-size:14px;gap:9px}
+  .btn{height:52px;min-height:52px;padding:0 20px;font-size:13.5px}
+  .hero-art{margin-top:8px}
+  .art-card{padding:16px 14px 22px;border-radius:24px;transform:none}
+  .art-card::before{border-radius:24px}
+  .art-frame{width:min(226px,64%);transform:rotate(1.8deg)}
+  .art-meta{font-size:8px;padding-bottom:9px;margin-bottom:8px}
+  .art-card .tag{font-size:9.5px;padding:6px 7px}
+  .art-card .tag b{font-size:10.5px}
+  .art-card .t1{left:8px;top:56px}
+  .art-card .t2{right:4px;top:47%}
+  .art-card .t3{left:12px;bottom:16px}
+  .art-stamp{width:84px;height:84px;font-size:15px;right:2px;bottom:-14px;box-shadow:4px 4px 0 var(--ink)}
+  .art-stamp em{font-size:6.5px}
+  .ledger-grid{grid-template-columns:1fr 1fr;padding:8px 0 12px}
+  .ledger-item{padding:20px 14px 18px;border-left:0;border-top:1px solid rgba(255,255,255,.16)}
+  .ledger-item:nth-child(-n+2){border-top:0}
+  .ledger-item:nth-child(even){border-left:1px solid rgba(255,255,255,.16);padding-left:18px}
+  .ledger-item:first-child{padding-left:0}
+  .ledger-item:nth-child(odd){padding-left:0}
+  .ledger-item:nth-child(2){padding-left:18px}
+  .ledger-item strong{font-size:38px}
+  .sec{padding-top:72px}
+  .sec h2{font-size:clamp(34px,10vw,48px)}
+  .how-row{grid-template-columns:38px 1fr;gap:12px;padding:22px 2px 24px}
+  .how-row:hover{padding-left:2px;padding-right:2px;background:none}
+  .how-row h3{font-size:18px}
+  .modules{margin-top:72px;padding:60px 0 58px}
+  .mod-head{align-items:flex-start;gap:22px}
+  .mod-filter{gap:12px}
+  .chips{gap:13px}
+  .mod-grid{grid-template-columns:1fr;margin-top:24px}
+  .mod{padding:19px 0 20px}
+  .mod:hover{padding-left:0;padding-right:0;background:none}
+  .shots-head{align-items:flex-start;gap:16px}
+  .reel{margin-left:-18px;margin-right:-18px;padding:22px 18px 20px;gap:14px}
+  .snap{flex-basis:min(68vw,236px)}
+  .man-grid{gap:30px}
+  .mrow{grid-template-columns:1fr;gap:4px;padding:13px 0}
+  .mk{font-size:9.5px}
+  .mv{font-size:12.5px}
+  .notes{grid-template-columns:1fr;gap:12px}
+  .final{margin-top:72px;padding:64px 0 58px}
+  .final h2{font-size:clamp(36px,11.5vw,58px)}
+  .final .actions{flex-direction:column;align-items:stretch}
+  .final .actions .btn{width:100%}
+  .foot-in{gap:20px}
+  .foot-links{align-items:flex-start}
+}
+@media(max-width:480px){
+  .mark-name{display:none}
+  .head-in{gap:6px}
+  .lead{font-size:13.5px}
+  .hero-links{font-size:11.5px;gap:7px}
+  .art-frame{width:min(208px,66%)}
+  .art-card .t2{right:0}
+  .hero h1{font-size:clamp(42px,13.6vw,56px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .js .reveal{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
-<div id="bootStatus">
-  <div class="boot-bg"></div>
-  <div class="boot-veil"></div>
-  <div class="boot-card">
-    <div class="boot-orb"><span></span></div>
-    <div class="boot-tag">ANDROID LIQUID GLASS · API 23</div>
-    <div class="boot-title" id="bootTitle">正在加载镜像</div>
-    <div class="boot-sub" id="bootMsg">正在连接资源服务器…</div>
-    <div class="boot-bar"><div class="boot-bar-fill" id="bootBar"></div></div>
-    <div class="boot-stats">
-      <div class="stat"><div class="stat-label">已下载</div><div class="stat-value" id="statBytes">0.00 / 11.42 MB</div></div>
-      <div class="stat"><div class="stat-label">当前速度</div><div class="stat-value" id="statSpeed">—</div></div>
-      <div class="stat"><div class="stat-label">剩余时间</div><div class="stat-value" id="statEta">—</div></div>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+
+<header class="head">
+  <div class="head-in">
+    <a class="mark" href="#top" aria-label="AndroidLiquidGlass-API23 首页">
+      <span class="mark-badge">API 23</span>
+      <span class="mark-name">AndroidLiquidGlass<small>API 23 向下兼容分支</small></span>
+    </a>
+    <nav aria-label="页面导航">
+      <a href="#why">实现</a>
+      <a href="#modules">能力</a>
+      <a href="#shots">截图</a>
+      <a href="#manifest">构建</a>
+    </nav>
+    <div class="head-act">
+      <span class="ver">v1.0.0</span>
+      <a class="head-cta" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download>下载 APK</a>
+      <a class="head-cta head-zip" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip">下载 ZIP</a>
+      <a class="head-gh" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">GitHub <span>↗</span></a>
     </div>
-    <div class="res-list" id="resList">
-      <div class="res-row" data-res="0">
-        <div class="res-head"><span class="res-name">核心渲染引擎<em>WASM</em></span><span class="res-size" data-respct="0">0%</span></div>
-        <div class="res-mini"><i data-resfill="0"></i></div>
-      </div>
-      <div class="res-row" data-res="1">
-        <div class="res-head"><span class="res-name">界面运行时<em>WASM</em></span><span class="res-size" data-respct="1">0%</span></div>
-        <div class="res-mini"><i data-resfill="1"></i></div>
-      </div>
-    </div>
-    <div class="analysis" id="bootAnalysis">
-      <div class="analysis-title" id="analysisTitle">下载分析</div>
-      <div class="analysis-text" id="analysisText"></div>
-    </div>
-    <button id="bootRetry" type="button">重新加载</button>
-    <div class="boot-foot" id="bootFoot">共 2 个核心资源，约 11.42 MB · 首次打开需下载，之后会直接从浏览器缓存秒开</div>
   </div>
-</div>
+</header>
 
+<main id="main">
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-no">01</span>ANDROID 6.0 → 12L / CPU SOFTWARE RENDERING</p>
+        <h1>把液态玻璃<br><span class="outline">下放到</span><br><span class="mark">Android 6.</span></h1>
+        <p class="lead">不是毛玻璃皮肤。把原版 <b>AGSL</b> 的折射、模糊、色散、高光与阴影改成 <b>CPU 逐像素计算</b>，老设备也能拖动真实的液态透镜；同一份 Compose Multiplatform 源码还编译出了网页版。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.3 MB</span></a>
+          <a class="btn btn-soft" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/demo/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
+          <a class="btn btn-soft" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载源码 ZIP</span></a>
+        </div>
+        <div class="hero-links">
+          <a href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+          <span>Apache 2.0</span>
+        </div>
+        <ul class="badges">
+          <li>minSdk 23</li><li>无 Root</li><li>无 Xposed</li><li>v2 签名</li><li>WebAssembly</li>
+        </ul>
+      </div>
+
+      <div class="hero-art">
+        <div class="art-card">
+          <div class="art-meta"><span>SPECIMEN / 07</span><span>CONTROL CENTER · DARK</span></div>
+          <div class="art-frame">
+            <img src="assets/opt/07-control-center-dark-lg.webp" srcset="assets/opt/07-control-center-dark-sm.webp 360w, assets/opt/07-control-center-dark-lg.webp 640w" sizes="(max-width:760px) 220px, 248px" width="640" height="1422" fetchpriority="high" decoding="async" alt="Android 6 控制中心实机截图：13 块液态玻璃控件">
+          </div>
+          <span class="tag t1"><b>13</b> 块玻璃</span>
+          <span class="tag t2"><b>1/4</b> 像素量</span>
+          <span class="tag t3"><b>4</b> 线程</span>
+        </div>
+        <div class="art-stamp" aria-hidden="true">API 23<em>RUNS ON CPU</em></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ledger" aria-label="关键数据">
+    <div class="wrap ledger-grid">
+      <div class="ledger-item"><span class="lb">[ 01 ] 最低系统</span><strong class="num" data-count="23" data-suffix="+">23+</strong><p>Android 6.0 · API 23</p></div>
+      <div class="ledger-item"><span class="lb">[ 02 ] 控制中心</span><strong class="num" data-count="13" data-suffix="">13</strong><p>块独立液态玻璃</p></div>
+      <div class="ledger-item"><span class="lb">[ 03 ] 每帧计算</span><strong class="num" data-count="60" data-suffix="万">60万</strong><p>0.5× 线性分辨率</p></div>
+      <div class="ledger-item"><span class="lb">[ 04 ] 渲染并行</span><strong class="num" data-count="4" data-suffix="">4</strong><p>CPU 线程 · 固定池复用</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="why">
+    <div class="wrap how-grid">
+      <aside class="how-side">
+        <p class="sec-no">01 / HOW IT WORKS</p>
+        <h2>不是套壳，<br>是把 GPU 公式<br>搬给 CPU。</h2>
+        <p>Android 13+ 才有的 RuntimeShader，在 API 23 上根本不存在。所以这里把 <b>vibrancy → blur → lens</b> 整条效果链拆开，逐像素在 CPU 上重算；参数保留，交互也保留。</p>
+        <div class="formula"><span>vibrancy()</span><i>→</i><span>blur(...)</span><i>→</i><span>lens(...)</span></div>
+      </aside>
+
+      <div class="how-list">
+        <article class="how-row reveal">
+          <span class="rn">01</span>
+          <div>
+            <h3>公式不改，折射自己算</h3>
+            <p>用 SDF 描述玻璃形状，边缘按法线方向弯折采样；预乘 RGBA、双线性采样、抗锯齿覆盖率蒙版都自己做，不靠一张模糊贴图假扮。</p>
+            <div class="how-tags"><span>SDF</span><span>BILINEAR</span><span>PREMULTIPLIED RGBA</span><span>AA MASK</span></div>
+          </div>
+        </article>
+        <article class="how-row reveal">
+          <span class="rn">02</span>
+          <div>
+            <h3>控制中心单独减负</h3>
+            <p>13 块玻璃只按 0.5× 线性分辨率计算，像素量直接降到 1/4；进度 20 档量化、高光 2° 一档、固定线程池复用，拖动时不反复分配，每帧约 60 万像素。</p>
+            <div class="how-tags"><span>0.5× SCALE</span><span>20 STEPS</span><span>2° HIGHLIGHT</span><span>4 THREADS</span></div>
+          </div>
+        </article>
+        <article class="how-row reveal">
+          <span class="rn">03</span>
+          <div>
+            <h3>交互全部是真的</h3>
+            <p>按钮四种材质、开关长按后变透镜、滑块跟手回弹、底部 Tab 能拖到中间、玻璃弹窗、选图换背景，以及自管文本编辑器和放大镜选区手柄。</p>
+            <div class="how-tags"><span>LONG PRESS</span><span>DRAG</span><span>SPRING</span><span>PICK IMAGE</span></div>
+          </div>
+        </article>
+        <article class="how-row reveal">
+          <span class="rn">04</span>
+          <div>
+            <h3>同一份源码再编译到浏览器</h3>
+            <p>网页版不是手写模拟页，而是 Compose Multiplatform 的 wasmJs 目标直接编译；WASM 串行下载、Range 续传并用 Cache API 持久缓存，刷新不再重下。</p>
+            <div class="how-tags"><span>COMPOSE MP</span><span>WASMJS</span><span>RANGE RESUME</span><span>CACHE API</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="modules" id="modules">
+    <div class="wrap">
+      <div class="mod-head">
+        <div>
+          <p class="sec-no light">02 / MODULES</p>
+          <h2>八块能力，<br>从组件到缓存。</h2>
+        </div>
+        <div class="mod-filter">
+          <div class="chips" role="group" aria-label="能力筛选">
+            <button class="chipf" type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button class="chipf" type="button" data-filter="comp" aria-pressed="false">组件</button>
+            <button class="chipf" type="button" data-filter="sys" aria-pressed="false">系统界面</button>
+            <button class="chipf" type="button" data-filter="perf" aria-pressed="false">性能</button>
+            <button class="chipf" type="button" data-filter="web" aria-pressed="false">网页版</button>
+            <button class="chipf" type="button" data-filter="compat" aria-pressed="false">兼容</button>
+          </div>
+          <span class="cap-count"><b id="capCount">08</b> / 08</span>
+        </div>
+      </div>
+      <div class="mod-grid" id="capGrid">
+        <article class="mod reveal" data-cat="comp">
+          <div class="mod-top"><span class="mod-no">01</span><span class="mod-cat">COMPONENTS</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>Buttons / Toggle / Slider / Tabs</h3>
+          <p>玻璃按钮的按压回弹、开关长按后的透镜、滑块弹簧跟手、底部 Tab 拖到中间、Dialog 弹窗——交互与原版保持一致。</p>
+        </article>
+        <article class="mod reveal" data-cat="sys">
+          <div class="mod-top"><span class="mod-no">02</span><span class="mod-cat">SYSTEM UI</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>锁屏 · 控制中心 · 全局背景</h3>
+          <p>自绘 SDF 锁屏时钟、13 块玻璃控制中心、全局同背景与单页选图；浅色 / 暗色跟随系统，不叠额外主题按钮。</p>
+        </article>
+        <article class="mod reveal" data-cat="perf">
+          <div class="mod-top"><span class="mod-no">03</span><span class="mod-cat">PERFORMANCE</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>控制中心 CPU 优化</h3>
+          <p>0.5× 线性分辨率，像素量砍到 1/4；进度 20 档、高光 2° 一档、4 线程并行、固定线程池复用，约 60 万像素/帧。</p>
+        </article>
+        <article class="mod reveal" data-cat="sys">
+          <div class="mod-top"><span class="mod-no">04</span><span class="mod-cat">MAGNIFIER</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>放大镜 · 自管编辑器</h3>
+          <p>自管文本编辑器：自绘光标与选区、蓝色水滴手柄、透镜放大、玻璃选区工具条，长按文本与拖手柄都能直接操作。</p>
+        </article>
+        <article class="mod reveal" data-cat="comp">
+          <div class="mod-top"><span class="mod-no">05</span><span class="mod-cat">PLAYGROUND</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>玻璃实验场</h3>
+          <p>Glass Playground 的形状网格与参数滑块、Adaptive Luminance 自适应亮度、Progressive Blur 渐进模糊、滚动容器都在。</p>
+        </article>
+        <article class="mod reveal" data-cat="web">
+          <div class="mod-top"><span class="mod-no">06</span><span class="mod-cat">WEBASSEMBLY</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>网页版 · 同源码编译</h3>
+          <p>同一套 Compose Multiplatform 源码编译成 WebAssembly；触屏长按、滑块拖动、Tab 拖到中间、换背景与深浅色完整保留。</p>
+        </article>
+        <article class="mod reveal" data-cat="compat">
+          <div class="mod-top"><span class="mod-no">07</span><span class="mod-cat">COMPATIBILITY</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>Android 6.0–12L 兼容层</h3>
+          <p>Android 6.0–12L 走 CPU 软件渲染，不依赖 AGSL / RuntimeShader；Android 13+ 保留原版 GPU 效果，参数与观感一致。</p>
+        </article>
+        <article class="mod reveal" data-cat="web">
+          <div class="mod-top"><span class="mod-no">08</span><span class="mod-cat">THEME & CACHE</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>深浅色与加载缓存</h3>
+          <p>深浅色默认跟随系统；WASM 串行下载 + Range 续传 + Cache API 持久缓存，首次加载显示进度，之后刷新直接复用。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec shots" id="shots">
+    <div class="wrap">
+      <div class="shots-head">
+        <div>
+          <p class="sec-no">03 / EVIDENCE</p>
+          <h2>真机截图，14 张。</h2>
+        </div>
+        <div class="reel-ctrl">
+          <span>横向滑动查看</span>
+          <button id="reelPrev" type="button" aria-label="上一张截图">←</button>
+          <button id="reelNext" type="button" aria-label="下一张截图">→</button>
+        </div>
+      </div>
+      <div class="reel" id="reel" tabindex="0" aria-label="Android 6 实机截图，可横向滚动">
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/02-buttons-lg.webp" srcset="assets/opt/02-buttons-sm.webp 360w, assets/opt/02-buttons-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Buttons — Android 6 实机截图"></div>
+          <figcaption><span>01</span><b>Buttons</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/04-toggle-on-lg.webp" srcset="assets/opt/04-toggle-on-sm.webp 360w, assets/opt/04-toggle-on-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Toggle 长按 — Android 6 实机截图"></div>
+          <figcaption><span>02</span><b>Toggle 长按</b><em>长按态</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/05-slider-lg.webp" srcset="assets/opt/05-slider-sm.webp 360w, assets/opt/05-slider-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Slider 拖动 — Android 6 实机截图"></div>
+          <figcaption><span>03</span><b>Slider 拖动</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/06-bottom-tabs-lg.webp" srcset="assets/opt/06-bottom-tabs-sm.webp 360w, assets/opt/06-bottom-tabs-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="底部 Tab 栏 — Android 6 实机截图"></div>
+          <figcaption><span>04</span><b>底部 Tab 栏</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/07-bottom-tabs-alt-lg.webp" srcset="assets/opt/07-bottom-tabs-alt-sm.webp 360w, assets/opt/07-bottom-tabs-alt-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Tab 拖到中间 — Android 6 实机截图"></div>
+          <figcaption><span>05</span><b>Tab 拖到中间</b><em>拖动中</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/07-control-center-dark-lg.webp" srcset="assets/opt/07-control-center-dark-sm.webp 360w, assets/opt/07-control-center-dark-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="控制中心 — Android 6 实机截图"></div>
+          <figcaption><span>06</span><b>控制中心</b><em>暗色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/08-dialog-lg.webp" srcset="assets/opt/08-dialog-sm.webp 360w, assets/opt/08-dialog-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="玻璃弹窗 — Android 6 实机截图"></div>
+          <figcaption><span>07</span><b>玻璃弹窗</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/09-lock-screen-lg.webp" srcset="assets/opt/09-lock-screen-sm.webp 360w, assets/opt/09-lock-screen-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="锁屏时钟 — Android 6 实机截图"></div>
+          <figcaption><span>08</span><b>锁屏时钟</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/10-glass-playground-lg.webp" srcset="assets/opt/10-glass-playground-sm.webp 360w, assets/opt/10-glass-playground-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="玻璃实验场 — Android 6 实机截图"></div>
+          <figcaption><span>09</span><b>玻璃实验场</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/12-adaptive-luminance-lg.webp" srcset="assets/opt/12-adaptive-luminance-sm.webp 360w, assets/opt/12-adaptive-luminance-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="自适应亮度 — Android 6 实机截图"></div>
+          <figcaption><span>10</span><b>自适应亮度</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/15-magnifier-lg.webp" srcset="assets/opt/15-magnifier-sm.webp 360w, assets/opt/15-magnifier-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="放大镜编辑 — Android 6 实机截图"></div>
+          <figcaption><span>11</span><b>放大镜编辑</b><em>选区</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/16-magnifier-lens-lg.webp" srcset="assets/opt/16-magnifier-lens-sm.webp 360w, assets/opt/16-magnifier-lens-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="放大镜透镜 — Android 6 实机截图"></div>
+          <figcaption><span>12</span><b>放大镜透镜</b><em>透镜</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/17-magnifier-toolbar-lg.webp" srcset="assets/opt/17-magnifier-toolbar-sm.webp 360w, assets/opt/17-magnifier-toolbar-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="选区工具条 — Android 6 实机截图"></div>
+          <figcaption><span>13</span><b>选区工具条</b><em>工具条</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/01-home-global-background-lg.webp" srcset="assets/opt/01-home-global-background-sm.webp 360w, assets/opt/01-home-global-background-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="全局同背景 — Android 6 实机截图"></div>
+          <figcaption><span>14</span><b>全局同背景</b><em>浅色</em></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec manifest" id="manifest">
+    <div class="wrap man-grid">
+      <aside class="man-side">
+        <p class="sec-no">04 / MANIFEST</p>
+        <h2>构建信息，<br>逐项可核对。</h2>
+        <div class="stamp" aria-hidden="true">VERIFIED<small>SHA-256 · v2</small></div>
+        <p>包名、版本、工具链、依赖和 APK 校验值全部摊开写；点一下复制按钮，就能把 SHA-256 带走核对。</p>
+      </aside>
+      <div class="man-body">
+        <div class="man-table">
+          <div class="mrow"><span class="mk">01 / 包名</span><span class="mv"><code>com.androidliquidglass.api23</code></span></div>
+          <div class="mrow"><span class="mk">02 / 版本</span><span class="mv"><code>1.0.0</code> · versionCode 1</span></div>
+          <div class="mrow"><span class="mk">03 / 签名</span><span class="mv">APK Signature Scheme v2</span></div>
+          <div class="mrow"><span class="mk">04 / 系统</span><span class="mv">Android 6.0+ · minSdk 23 · targetSdk 37 · compileSdk 37</span></div>
+          <div class="mrow"><span class="mk">05 / 工具链</span><span class="mv">AGP 9.3.2 · Kotlin 2.4.10 · Compose 1.12.0 · Gradle 9.9.3 · JDK 17</span></div>
+          <div class="mrow"><span class="mk">06 / 核心依赖</span><span class="mv">backdrop（CPU 分支）· shapes 1.2.1 · Compose Multiplatform 1.12.0 · wasmJs</span></div>
+          <div class="mrow"><span class="mk">07 / SHA-256</span><span class="mv"><code class="sha">ebbbb0795d5da2febd75ead0a3343bdd8c4ffaa141628387f60a77fd04d3515a</code><button class="copy" type="button" data-copy="ebbbb0795d5da2febd75ead0a3343bdd8c4ffaa141628387f60a77fd04d3515a">复制</button></span></div>
+          <div class="mrow"><span class="mk">08 / 源码包</span><span class="mv"><code>AndroidLiquidGlass-API23-main.zip</code> · 标准 ZIP，解压即用</span></div>
+        </div>
+        <div class="notes">
+          <div class="note reveal">
+            <h3>运行前提</h3>
+            <ul>
+              <li>支持 <b>Android 6.0（API 23）及以上</b>，安装时允许“安装未知应用”即可。</li>
+              <li>不依赖 <b>Root / Xposed / 第三方特权服务</b>，液态玻璃全部由 App 内置 CPU 管线计算。</li>
+              <li>网页版建议用新版 Chrome / Edge / Safari，首次打开会下载 WASM 并写入缓存。</li>
+            </ul>
+          </div>
+          <div class="note alt reveal">
+            <h3>关于折射</h3>
+            <ul>
+              <li><code>lens()</code> 的 CPU 版用 SDF + 双线性采样逐像素算，<b>不调用 AGSL / RuntimeShader</b>，所以 Android 6.0 也有边缘折射。</li>
+              <li><b>Android 13+ 保留原版 GPU 管线</b>；6.0–12L 自动切换 CPU 软件渲染，参数保持一致。</li>
+              <li>网页版下载完成后刷新会直接复用本地缓存，不再重复下载。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" id="download">
+    <div class="wrap">
+      <p class="sec-no light">05 / DOWNLOAD</p>
+      <h2>把 Android 6，<br>也变成<em>液态玻璃</em>。</h2>
+      <p class="final-sub">APK 约 1.3 MB · 网页版零安装 · 源码标准 ZIP</p>
+      <div class="actions center">
+        <a class="btn btn-lime" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.0.0</span></a>
+        <a class="btn btn-light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/demo/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
+        <a class="btn btn-light" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip"><span class="lg-label">下载完整源码 · ZIP</span></a>
+      </div>
+      <p class="final-meta">Android 6.0+ · v2 签名 · 无需 Root / Xposed / 第三方特权服务</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <span class="foot-mark">LG:23</span>
+      <p><b>AndroidLiquidGlass-API23 1.0.0</b><br>2026.12 开源发布 · Apache 2.0</p>
+    </div>
+    <p class="foot-credit">上游玻璃组件 Kyant0 / AndroidLiquidGlass<br>本分支由 OMG17639303359 维护</p>
+    <div class="foot-links">
+      <a href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">去 GitHub 点个 Star ↗</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-  /* ===== 启动预加载：下载进度 / 速度 / 分析 / 画面模糊过渡 ===== */
-  (function () {
-    var root = document.documentElement;
-    var el = document.getElementById('bootStatus');
-    var elTitle = document.getElementById('bootTitle');
-    var elMsg = document.getElementById('bootMsg');
-    var elBar = document.getElementById('bootBar');
-    var elBytes = document.getElementById('statBytes');
-    var elSpeed = document.getElementById('statSpeed');
-    var elEta = document.getElementById('statEta');
-    var elAnalysis = document.getElementById('bootAnalysis');
-    var elAnalysisTitle = document.getElementById('analysisTitle');
-    var elAnalysisText = document.getElementById('analysisText');
-    var elFoot = document.getElementById('bootFoot');
-    var elRetry = document.getElementById('bootRetry');
-    elRetry.addEventListener('click', function () { location.reload(); });
+(function(){
+  'use strict';
+  var doc = document, root = doc.documentElement;
+  root.classList.add('js');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function(s,c){return (c||doc).querySelector(s);};
+  var $$ = function(s,c){return Array.prototype.slice.call((c||doc).querySelectorAll(s));};
+  function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 
-    function ensure() { if (el && !el.isConnected) root.appendChild(el); }
+  /* progress + nav */
+  var bar = $('#progress'), links = $$('.head nav a'), secs = $$('#why,#modules,#shots,#manifest');
+  var queued = false;
+  function sync(){
+    var y = window.pageYOffset || root.scrollTop;
+    var max = root.scrollHeight - window.innerHeight;
+    if (bar) bar.style.transform = 'scaleX(' + (max > 0 ? clamp(y/max,0,1).toFixed(4) : '0') + ')';
+    var cur = '';
+    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 150) cur = s.id; });
+    links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#' + cur); });
+    queued = false;
+  }
+  function onScroll(){ if (!queued){ queued = true; requestAnimationFrame(sync); } }
+  addEventListener('scroll', onScroll, {passive:true});
+  addEventListener('resize', onScroll);
+  sync();
 
-    var RES = [
-      { key: 'bfa5198fb2fe683c613a.wasm', label: '核心渲染引擎', size: 8640316, loaded: 0, state: 'wait',
-        url: 'https://aka.doubaocdn.com/s/EC7fHYqVRp' },
-      { key: 'f3fb0f50ca67f953ec87.wasm', label: '界面运行时', size: 3329823, loaded: 0, state: 'wait',
-        url: 'https://aka.doubaocdn.com/s/5PYrN4tHs5' }
-    ];
-    var TOTAL = RES.reduce(function (s, r) { return s + r.size; }, 0);
+  /* reveal */
+  var rev = $$('.reveal');
+  if (!('IntersectionObserver' in window) || reduce){
+    rev.forEach(function(el){el.classList.add('in');});
+  } else {
+    var io = new IntersectionObserver(function(ents){
+      ents.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, {threshold:.08, rootMargin:'0px 0px -5% 0px'});
+    rev.forEach(function(el){io.observe(el);});
+  }
 
-    function fmtMB(bytes) { return (bytes / 1048576).toFixed(2); }
-    function fmtSpeed(bps) {
-      if (bps >= 1048576) return (bps / 1048576).toFixed(2) + ' MB/s';
-      if (bps >= 1024) return Math.round(bps / 1024) + ' KB/s';
-      return Math.round(bps) + ' B/s';
-    }
-    function fmtEta(sec) {
-      if (!isFinite(sec) || sec <= 0) return '—';
-      if (sec < 60) return '约 ' + Math.ceil(sec) + ' 秒';
-      return '约 ' + Math.floor(sec / 60) + ' 分 ' + Math.ceil(sec % 60) + ' 秒';
-    }
-    function supportInfo() {
-      return 'WASM:' + (typeof WebAssembly !== 'undefined') +
-        ' · WebGL2:' + (function () { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })() +
-        ' · WebGL:' + (function () { try { return !!document.createElement('canvas').getContext('webgl'); } catch (e) { return false; } })();
-    }
+  /* counters */
+  var nums = $$('.num[data-count]');
+  function runNum(el){
+    var target = parseInt(el.getAttribute('data-count'),10) || 0;
+    var suffix = el.getAttribute('data-suffix') || '';
+    if (reduce){ el.textContent = target + suffix; return; }
+    var start = performance.now(), dur = 950;
+    (function tick(now){
+      var k = clamp((now - start)/dur, 0, 1), e = 1 - Math.pow(1-k,3);
+      el.textContent = Math.round(target*e) + suffix;
+      if (k < 1) requestAnimationFrame(tick);
+    })(performance.now());
+  }
+  if (nums.length){
+    if ('IntersectionObserver' in window){
+      var cio = new IntersectionObserver(function(ents){
+        ents.forEach(function(en){ if (en.isIntersecting){ runNum(en.target); cio.unobserve(en.target); } });
+      }, {threshold:.5});
+      nums.forEach(function(el){cio.observe(el);});
+    } else nums.forEach(runNum);
+  }
 
-    var fatal = false;
-    var startedAt = performance.now();
-    var lastDataAt = startedAt;
-    var gotAnyByte = false;
-    var samples = [];
-    var canvasSeen = false;
-    var allDoneAt = 0;
-    var ready = false;
-
-    function setAnalysis(title, text, isError) {
-      elAnalysisTitle.textContent = title;
-      elAnalysisText.textContent = text;
-      elAnalysis.classList.add('show');
-      elAnalysis.classList.toggle('error', !!isError);
-    }
-    function hideAnalysis() { elAnalysis.classList.remove('show'); }
-
-    function showFatal(text, analysisText) {
-      if (fatal) return;
-      fatal = true;
-      ensure();
-      el.classList.add('error');
-      elTitle.textContent = '网页启动失败';
-      elMsg.textContent = text || '未知错误';
-      setAnalysis('启动分析', (analysisText || '') + '\n' + supportInfo() + '\n资源：' + RES.map(function (r) { return r.label + ' ' + fmtMB(r.loaded) + '/' + fmtMB(r.size) + ' MB'; }).join('，'), true);
-    }
-
-    // 捕获脚本/运行时报错
-    window.addEventListener('error', function (e) {
-      var t = e && e.message ? e.message : '脚本加载错误';
-      if (e && e.target && e.target.tagName === 'SCRIPT') t = '脚本加载失败: ' + (e.target.src || '');
-      showFatal(t, '页面脚本或资源加载出错，可能是网络中断或浏览器兼容问题。');
-    }, true);
-    window.addEventListener('unhandledrejection', function (e) {
-      var r = e && e.reason;
-      showFatal(r && r.message ? r.message : String(r || 'Promise rejected'), '运行时出现未处理的错误，浏览器可能不支持当前 WebAssembly 特性。');
+  /* module filter */
+  var chips = $$('.chipf'), mods = $$('.mod'), capCount = $('#capCount');
+  chips.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var f = btn.getAttribute('data-filter'), shown = 0;
+      chips.forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      mods.forEach(function(m){
+        var ok = f === 'all' || m.getAttribute('data-cat') === f;
+        m.hidden = !ok;
+        if (ok) shown++;
+      });
+      if (capCount) capCount.textContent = (shown < 10 ? '0' : '') + shown + ' / 08';
     });
-    var origConsoleError = console.error;
-    console.error = function () {
-      try {
-        var t = Array.prototype.map.call(arguments, function (a) { return a && a.message ? a.message : String(a); }).join(' ');
-        if (/wasm|webassembly|compile|instantiate|RuntimeError|LinkError|memory|skiko|canvas|webgl|unreachable/i.test(t)) {
-          showFatal('控制台报错：' + t.slice(0, 220), '浏览器在执行 WebAssembly/WebGL 时出错，可能是浏览器内核版本过旧。');
-        }
-      } catch (e) {}
-      return origConsoleError.apply(console, arguments);
-    };
+  });
 
-    var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-
-    // Cache API：把下载好的 wasm 存进浏览器持久缓存，刷新/下次打开直接秒开
-    var cachePromise = (typeof caches !== 'undefined' && caches.open)
-      ? caches.open('liquid-glass-wasm-v1').catch(function () { return null; })
-      : Promise.resolve(null);
-    function cacheKeyOf(r) { try { return new URL(r.key, location.href).href; } catch (e) { return location.origin + '/' + r.key; } }
-
-    function readChunk(reader, timeoutMs) {
-      return new Promise(function (resolve, reject) {
-        var done = false;
-        var timer = setTimeout(function () {
-          if (done) return;
-          done = true;
-          try { reader.cancel(); } catch (e) {}
-          reject(new Error('stalled'));
-        }, timeoutMs);
-        reader.read().then(function (res) {
-          if (done) return;
-          done = true; clearTimeout(timer); resolve(res);
-        }, function (err) {
-          if (done) return;
-          done = true; clearTimeout(timer); reject(err);
-        });
-      });
+  /* reel arrows */
+  var reel = $('#reel');
+  if (reel){
+    function step(dir){
+      var first = reel.querySelector('.snap');
+      var w = first ? first.getBoundingClientRect().width + 18 : 280;
+      reel.scrollBy({left: dir*w, behavior: reduce ? 'auto' : 'smooth'});
     }
+    var pv = $('#reelPrev'), nx = $('#reelNext');
+    if (pv) pv.addEventListener('click', function(){step(-1);});
+    if (nx) nx.addEventListener('click', function(){step(1);});
+  }
 
-    function concatChunks(chunks, got) {
-      var out = new Uint8Array(got);
-      var off = 0;
-      chunks.forEach(function (c) { out.set(c, off); off += c.length; });
-      return out.buffer;
+  /* copy SHA */
+  var toastEl = $('#toast'), toastTimer = 0;
+  function toast(msg){
+    if (!toastEl) return;
+    toastEl.textContent = msg; toastEl.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){toastEl.classList.remove('on');}, 2100);
+  }
+  function copyText(txt){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(txt);
     }
-
-    // 单地址下载：卡住 8 秒或中断后用 Range 从已下载字节继续，最多 3 次
-    function downloadFrom(r, url) {
-      if (!nativeFetch) return Promise.reject(new Error('fetch unavailable'));
-      var chunks = [];
-      var got = 0;
-      r.loaded = 0;
-      var attempt = 0;
-      function nextAttempt() {
-        attempt++;
-        var headers = {};
-        if (got > 0) headers['Range'] = 'bytes=' + got + '-';
-        return nativeFetch(url, { headers: headers }).then(function (resp) {
-          if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
-          if (got > 0 && resp.status === 200) {
-            // 服务器不支持断点续传，从头开始
-            chunks = []; got = 0; r.loaded = 0;
-          }
-          if (!resp.body || !resp.body.getReader) {
-            return resp.arrayBuffer().then(function (buf) {
-              r.loaded = buf.byteLength || r.size;
-              gotAnyByte = true; lastDataAt = performance.now();
-              return buf;
-            });
-          }
-          var reader = resp.body.getReader();
-          var pump = function () {
-            return readChunk(reader, 8000).then(function (res) {
-              if (res.done) {
-                if (got >= r.size - 16) return concatChunks(chunks, got);
-                throw new Error('stream ended early');
-              }
-              chunks.push(res.value);
-              got += res.value.length;
-              r.loaded = Math.min(got, r.size || got);
-              gotAnyByte = true; lastDataAt = performance.now();
-              return pump();
-            });
-          };
-          return pump();
-        }).catch(function (err) {
-          if (attempt >= 3) throw err;
-          return nextAttempt();
-        });
-      }
-      return nextAttempt();
-    }
-
-    function loadWasmWithCache(r) {
-      r.state = 'loading';
-      return cachePromise.then(function (cache) {
-        if (!cache) return null;
-        return cache.match(cacheKeyOf(r)).catch(function () { return null; });
-      }).then(function (cached) {
-        if (cached) {
-          r.source = '浏览器缓存';
-          r.fromCache = true;
-          return cached.arrayBuffer().then(function (buf) {
-            r.loaded = r.size;
-            gotAnyByte = true;
-            lastDataAt = performance.now();
-            return buf;
-          });
-        }
-        r.source = '豆包 CDN';
-        r.fromCache = false;
-        return downloadFrom(r, r.url).catch(function (cdnErr) {
-          // CDN 失败时回退到当前站点同目录的 wasm
-          r.source = '本地镜像';
-          r.loaded = 0;
-          return downloadFrom(r, r.key).catch(function (localErr) {
-            throw new Error('豆包CDN: ' + (cdnErr && cdnErr.message || cdnErr) + '；本地: ' + (localErr && localErr.message || localErr));
-          });
-        }).then(function (buf) {
-          // 写入浏览器持久缓存，下次刷新直接命中
-          cachePromise.then(function (cache) {
-            if (!cache) return;
-            try {
-              cache.put(cacheKeyOf(r), new Response(buf.slice(0), { headers: { 'Content-Type': 'application/wasm' } })).catch(function () {});
-            } catch (e) {}
-          });
-          return buf;
-        });
-      });
-    }
-
-    // 串行下载：先下核心渲染引擎，再下界面运行时，避免两个大文件同时抢带宽/互相拖尾
-    var downloadChain = Promise.resolve();
-    RES.forEach(function (r) {
-      r.state = 'wait';
-      r.promise = downloadChain.then(function () {
-        return loadWasmWithCache(r);
-      }).then(function (buf) {
-        r.buffer = buf;
-        r.loaded = r.size;
-        r.state = 'done';
-        lastDataAt = performance.now();
-        return buf;
-      }).catch(function (err) {
-        r.state = 'error';
-        r.error = err && err.message ? err.message : String(err);
-        throw err;
-      });
-      downloadChain = r.promise.catch(function () {});
+    return new Promise(function(res, rej){
+      var ta = doc.createElement('textarea'); ta.value = txt; ta.style.cssText='position:fixed;top:-999px;opacity:0';
+      doc.body.appendChild(ta); ta.select();
+      try { doc.execCommand('copy') ? res() : rej(); } catch(e){ rej(e); }
+      doc.body.removeChild(ta);
     });
+  }
+  $$('.copy[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var txt = btn.getAttribute('data-copy');
+      copyText(txt).then(function(){
+        toast('SHA-256 已复制');
+        var old = btn.textContent; btn.textContent = '已复制';
+        setTimeout(function(){ btn.textContent = old; }, 1600);
+      }).catch(function(){ toast('复制失败，请手动选择文本'); });
+    });
+  });
 
-    // 让 Compose 的 wasm 请求复用预加载结果（带进度的那次网络下载）
-    if (nativeFetch) {
-      window.fetch = function (input, init) {
-        var raw = typeof input === 'string' ? input : (input && input.url) || '';
-        var path = raw.split(/[?#]/)[0];
-        for (var i = 0; i < RES.length; i++) {
-          var r = RES[i];
-          if (path.slice(-r.key.length) === r.key) {
-            return r.promise.then(function (buf) {
-              return new Response(buf, { status: 200, headers: { 'Content-Type': 'application/wasm', 'Content-Length': String(buf.byteLength) } });
-            });
-          }
-        }
-        return nativeFetch(input, init);
-      };
-    }
-
-    function totalLoaded() {
-      return RES.reduce(function (s, r) { return s + Math.min(r.loaded, r.size); }, 0);
-    }
-    function allDone() { return RES.every(function (r) { return r.state === 'done'; }); }
-
-    function render() {
-      ensure();
-      if (ready) return;
-      var loaded = totalLoaded();
-      var pct = Math.min(100, (loaded / TOTAL) * 100);
-      elBar.style.width = pct.toFixed(1) + '%';
-      elBytes.textContent = fmtMB(loaded) + ' / ' + fmtMB(TOTAL) + ' MB';
-
-      RES.forEach(function (r, i) {
-        var row = el.querySelector('[data-res="' + i + '"]');
-        var p = row.querySelector('[data-respct="' + i + '"]');
-        var f = row.querySelector('[data-resfill="' + i + '"]');
-        var rp = Math.min(100, (r.loaded / r.size) * 100);
-        f.style.width = rp.toFixed(1) + '%';
-        row.classList.toggle('done', r.state === 'done');
-        row.classList.toggle('error', r.state === 'error');
-        if (r.state === 'done') p.textContent = (r.fromCache ? '缓存命中 · ' : '已完成 · ') + fmtMB(r.size) + ' MB';
-        else if (r.state === 'error') p.textContent = '失败';
-        else if (r.state === 'wait') p.textContent = '等待中';
-        else p.textContent = (r.source === '本地镜像' ? '本地镜像 · ' : '') + Math.round(rp) + '% · ' + fmtMB(r.loaded) + ' MB';
-      });
-
-      if (allDone()) {
-        var anyCache = RES.some(function (r) { return r.fromCache; });
-        elMsg.textContent = anyCache ? '已从浏览器缓存载入，正在启动渲染…' : '资源下载完成，正在启动渲染…';
-        elFoot.textContent = anyCache ? '浏览器缓存命中，无需重新下载' : '资源已全部就绪，正在初始化液态玻璃界面';
-      } else if (fatal) {
-        // 保持错误文案
-      } else if (!gotAnyByte && (performance.now() - startedAt) < 2500) {
-        elMsg.textContent = '正在连接资源服务器…';
-      } else if (loaded > 0 && !allDone()) {
-        var active = RES.filter(function (r) { return r.state === 'loading'; })[0];
-        elMsg.textContent = active ? (active.fromCache ? '正在从浏览器缓存读取…' : '正在下载：' + active.label + ' ' + fmtMB(active.size) + ' MB') : '正在下载核心资源…';
-      }
-
-      // 速度：取最近 1.2 秒窗口
-      var now = performance.now();
-      samples.push({ t: now, b: loaded });
-      while (samples.length > 2 && now - samples[0].t > 1200) samples.shift();
-      var speed = 0;
-      if (samples.length >= 2 && now - samples[0].t > 200) {
-        speed = (samples[samples.length - 1].b - samples[0].b) / ((now - samples[0].t) / 1000);
-      }
-      if (allDone()) {
-        elSpeed.textContent = '已完成';
-        elEta.textContent = '即将进入';
-      } else if (speed > 32) {
-        elSpeed.textContent = fmtSpeed(speed);
-        elEta.textContent = fmtEta((TOTAL - loaded) / speed);
-      } else if (loaded > 0) {
-        elSpeed.textContent = '0 B/s';
-        elEta.textContent = '等待中';
-      } else {
-        elSpeed.textContent = (now - startedAt) > 2500 ? '0 B/s' : '连接中…';
-        elEta.textContent = '—';
-      }
-
-      if (fatal) return;
-
-      // 失败分析
-      var errRes = RES.filter(function (r) { return r.state === 'error'; })[0];
-      if (errRes) {
-        showFatal('资源下载失败：' + errRes.error, '核心资源没有下载成功，页面无法启动。\n可能原因：网络中断、当前镜像访问受限，或页面被缓存成旧版本。建议切换 Wi-Fi 后刷新，或改用豆包镜像链接。');
-        return;
-      }
-
-      if (allDone()) {
-        if (!allDoneAt) allDoneAt = now;
-        if (!canvasSeen) {
-          if (now - allDoneAt > 10000) {
-            setAnalysis('渲染分析', '资源已全部下载（' + fmtMB(TOTAL) + ' MB），但界面还没有开始渲染。\n可能是浏览器内核较旧，不支持 WebAssembly GC / WebGL2，或设备性能不足。\n' + supportInfo());
-          }
-        }
-        return;
-      }
-
-      // 下载停滞分析
-      var stallSec = Math.floor((now - lastDataAt) / 1000);
-      if (stallSec >= 6) {
-        var msg;
-        if (!gotAnyByte) {
-          msg = '已等待 ' + Math.floor((now - startedAt) / 1000) + ' 秒，还没有下载到任何资源。\n可能原因：\n· 当前网络较慢或被省电模式限速（截图里只有几十 KB/s 时很常见）\n· 当前镜像地址在你的网络下连接不稳定\n建议：连接 Wi-Fi、关闭省电模式，或切换到豆包镜像后重试。';
-        } else {
-          msg = '下载已停滞 ' + stallSec + ' 秒，还没有新数据。\n可能原因：网络抖动、服务器连接中断或被限速。\n建议：稍等片刻；如果一直不动，刷新页面或切换网络/镜像。';
-        }
-        setAnalysis('下载分析', msg);
-      } else if (elAnalysis.classList.contains('show') && !elAnalysis.classList.contains('error')) {
-        hideAnalysis();
-      }
-    }
-
-    // 查找 Shadow DOM 里的 Compose canvas
-    function findCanvas() {
-      var found = false;
-      var walk = function (r) {
-        if (!r || found) return;
-        if (r.querySelectorAll) {
-          r.querySelectorAll('canvas').forEach(function (c) { if (c.width > 0 && c.height > 0) found = true; });
-        }
-        if (found) return;
-        var all = r.querySelectorAll ? r.querySelectorAll('*') : [];
-        for (var i = 0; i < all.length; i++) {
-          if (all[i].shadowRoot) { walk(all[i].shadowRoot); if (found) return; }
-        }
-      };
-      try { walk(document); } catch (e) {}
-      return found;
-    }
-
-    function tick() {
-      ensure();
-      render();
-      if (fatal || ready) return;
-      if (!canvasSeen && findCanvas()) canvasSeen = true;
-      // 资源就绪且画布已出现：先隐藏壁纸，让真实画面在模糊层后面显示，再淡出加载层
-      if (canvasSeen && allDone()) {
-        if (!ready) {
-          ready = true;
-          elTitle.textContent = '正在加载镜像';
-          elMsg.textContent = '渲染完成，即将进入…';
-          elBar.style.width = '100%';
-          el.classList.add('ready');
-          setTimeout(function () { el.classList.add('hidden'); }, 900);
-        }
-      }
-      if (!ready && performance.now() - startedAt > 180000) {
-        showFatal('加载超时：180 秒内没有开始渲染', '长时间没有完成下载或初始化。\n可能是当前网络访问该镜像过慢，或浏览器不支持所需特性。');
-      }
-    }
-    setInterval(tick, 250);
-    setTimeout(tick, 60);
-  })();
+})();
 </script>
-
-<script>
-  // Compose Web 把画布放在 Shadow DOM 中，默认 touch-action: pan-x pan-y 会被手机浏览器手势拦截，
-  // 导致长按/拖动被 pointercancel。这里把 Shadow DOM 画布的触摸行为固定为 none。
-  (function () {
-    var fix = function () {
-      var walk = function (root) {
-        if (!root) return;
-        if (root.querySelectorAll) {
-          root.querySelectorAll('canvas').forEach(function (c) {
-            c.style.setProperty('touch-action', 'none', 'important');
-            c.style.setProperty('-webkit-user-select', 'none');
-            c.style.setProperty('user-select', 'none');
-            c.style.setProperty('-webkit-touch-callout', 'none');
-          });
-        }
-        var all = root.querySelectorAll ? root.querySelectorAll('*') : [];
-        all.forEach(function (el) { if (el.shadowRoot) walk(el.shadowRoot); });
-      };
-      walk(document);
-    };
-    document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { passive: false });
-    document.addEventListener('selectstart', function (e) { e.preventDefault(); }, { passive: false });
-    document.addEventListener('DOMContentLoaded', function () {
-      fix();
-      var mo = new MutationObserver(function () { fix(); });
-      mo.observe(document.body, { childList: true, subtree: true });
-      setInterval(fix, 500);
-    });
-  })();
-</script>
-
-<script src="app.js?v=20261231"></script>
 </body>
 </html>
