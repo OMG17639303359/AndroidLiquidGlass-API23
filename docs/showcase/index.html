@@ -68,6 +68,8 @@ img{max-width:100%}
 .head-gh{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 13px;border:1.5px solid var(--ink);border-radius:99px;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;transition:background .2s,color .2s}
 .head-gh:hover{background:var(--ink);color:var(--lime)}
 .head-gh span{font-family:var(--mono);font-size:11px;line-height:1}
+.head-zip{background:var(--blue);border-color:var(--blue);color:#fff}
+.head-zip:hover{background:#1730d8}
 
 /* hero */
 .hero{position:relative;padding:122px 0 54px;overflow:hidden}
@@ -86,32 +88,41 @@ img{max-width:100%}
 .lead{margin:26px 0 0;max-width:560px;font-size:15.5px;line-height:1.9;color:var(--mut)}
 .lead b{color:var(--ink);font-weight:700}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.hero .actions .lgbtn{min-width:242px}
-.actions.center{justify-content:center}
+.hero .actions .btn{min-width:242px}
 .hero-links{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:18px;font-size:12.5px;color:var(--mut)}
 .hero-links a{font-weight:700;color:var(--ink);border-bottom:1.5px solid var(--line2);padding-bottom:1px}
 .hero-links a:hover{border-color:var(--blue);color:var(--blue)}
 .badges{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:22px 0 0}
 .badges li{font:600 10px/1 var(--mono);letter-spacing:.05em;padding:7px 9px;border:1px solid var(--line2);border-radius:4px;background:rgba(255,255,255,.34)}
 
-/* liquid glass buttons */
-.lgbtn{
+.btn{
   position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;
-  min-height:54px;padding:0 26px;border:0;border-radius:999px;cursor:pointer;isolation:isolate;overflow:hidden;
-  background:transparent;font-size:14px;font-weight:750;letter-spacing:.01em;white-space:nowrap;
-  box-shadow:0 14px 30px rgba(18,20,26,.18),0 1px 0 rgba(255,255,255,.7) inset;
-  transition:box-shadow .3s var(--ease),transform .2s var(--ease);
+  min-height:54px;padding:0 26px;border:1.5px solid transparent;border-radius:999px;
+  cursor:pointer;overflow:hidden;isolation:isolate;background:transparent;
+  font-size:14px;font-weight:750;letter-spacing:.01em;white-space:nowrap;
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease),background .25s,border-color .25s;
   -webkit-tap-highlight-color:transparent;user-select:none;
 }
-.lgbtn:hover{box-shadow:0 18px 36px rgba(18,20,26,.24),0 1px 0 rgba(255,255,255,.7) inset}
-.lgbtn:active{transform:translateY(1px)}
-.lgbtn canvas.lgfx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
-.lgbtn .lg-label{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;pointer-events:none}
-.lgbtn svg{width:17px;height:17px;flex:none}
-.lgbtn-dark{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
-.lgbtn-light{color:var(--ink)}
-.lgbtn-lime{color:var(--ink)}
-.lgbtn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn::after{content:"";position:absolute;top:-12%;bottom:-12%;left:-70%;width:38%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);
+  transform:skewX(-18deg);transition:left .65s var(--ease);pointer-events:none;z-index:1}
+.btn:hover::after{left:130%}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.992)}
+.btn .lg-label{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;pointer-events:none}
+.btn svg{width:17px;height:17px;flex:none}
+.btn-dark{color:#fff;background:linear-gradient(180deg,#2d323f 0%,#171a23 55%,#0e1016 100%);
+  box-shadow:0 12px 26px rgba(18,20,26,.26),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.42)}
+.btn-dark:hover{box-shadow:0 18px 34px rgba(18,20,26,.34),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -2px 0 rgba(0,0,0,.42)}
+.btn-light{color:var(--ink);background:linear-gradient(180deg,#fffef9,#eee9dc);border-color:var(--ink);
+  box-shadow:3px 4px 0 rgba(18,20,26,.92),inset 0 1px 0 #fff}
+.btn-light:hover{box-shadow:4px 6px 0 var(--ink),inset 0 1px 0 #fff;transform:translate(-1px,-2px)}
+.btn-light:active{box-shadow:1px 2px 0 var(--ink);transform:translate(1px,1px) scale(.995)}
+.btn-lime{color:var(--ink);background:linear-gradient(180deg,#e6ff9b 0%,#c8ff3d 50%,#b1e828 100%);border-color:var(--ink);
+  box-shadow:4px 5px 0 var(--ink),inset 0 1px 0 rgba(255,255,255,.78)}
+.btn-lime:hover{box-shadow:5px 7px 0 var(--ink),inset 0 1px 0 rgba(255,255,255,.88);transform:translate(-1px,-2px)}
+.btn-lime:active{box-shadow:2px 3px 0 var(--ink);transform:translate(2px,2px) scale(.995)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 
 /* hero art */
 .hero-art{position:relative;min-height:590px;display:flex;align-items:center;justify-content:center;perspective:1200px}
@@ -314,16 +325,20 @@ img{max-width:100%}
   .mark-name{font-size:13.5px}
   .ver{display:none}
   .mark-badge{width:40px;height:34px}
-  .head-cta{height:34px;padding:0 13px;font-size:11.5px}
-  .head-gh{height:34px;padding:0 11px;font-size:11.5px}
+  .head-in{gap:8px}
+  .head-act{gap:6px}
+  .mark-badge{width:38px;height:34px}
+  .head-cta{height:34px;padding:0 10px;font-size:11px}
+  .head-gh{height:34px;padding:0 9px;font-size:11px}
+  .head-gh span{font-size:10px}
   .hero{padding:96px 0 38px}
   .hero h1{font-size:clamp(44px,13vw,68px)}
   .hero h1 .outline{-webkit-text-stroke-width:1.8px}
   .lead{font-size:14px;margin-top:20px}
   .actions{gap:10px;margin-top:24px}
   .hero .actions{flex-direction:column;align-items:stretch}
-  .hero .actions .lgbtn{width:100%;min-width:0}
-  .lgbtn{min-height:50px;padding:0 20px;font-size:13px}
+  .hero .actions .btn{width:100%;min-width:0}
+  .btn{min-height:50px;padding:0 20px;font-size:13px}
   .hero-art{margin-top:8px}
   .art-card{padding:16px 14px 22px;border-radius:24px;transform:none}
   .art-card::before{border-radius:24px}
@@ -366,7 +381,7 @@ img{max-width:100%}
   .final{margin-top:72px;padding:64px 0 58px}
   .final h2{font-size:clamp(36px,11.5vw,58px)}
   .final .actions{flex-direction:column;align-items:stretch}
-  .final .actions .lgbtn{width:100%}
+  .final .actions .btn{width:100%}
   .foot-in{gap:20px}
   .foot-links{align-items:flex-start}
 }
@@ -403,6 +418,7 @@ img{max-width:100%}
     <div class="head-act">
       <span class="ver">v1.0.0</span>
       <a class="head-cta" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download>下载 APK</a>
+      <a class="head-cta head-zip" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip">下载 ZIP</a>
       <a class="head-gh" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">GitHub <span>↗</span></a>
     </div>
   </div>
@@ -417,8 +433,8 @@ img{max-width:100%}
         <h1>把液态玻璃<br><span class="outline">下放到</span><br><span class="mark">Android 6.</span></h1>
         <p class="lead">不是毛玻璃皮肤。把原版 <b>AGSL</b> 的折射、模糊、色散、高光与阴影改成 <b>CPU 逐像素计算</b>，老设备也能拖动真实的液态透镜；同一份 Compose Multiplatform 源码还编译出了网页版。</p>
         <div class="actions">
-          <a class="lgbtn lgbtn-dark" data-tone="dark" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.3 MB</span></a>
-          <a class="lgbtn lgbtn-light" data-tone="light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
+          <a class="btn btn-dark" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.3 MB</span></a>
+          <a class="btn btn-light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
         </div>
         <div class="hero-links">
           <a href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip">下载源码 ZIP</a><span>·</span>
@@ -685,9 +701,9 @@ img{max-width:100%}
       <h2>把 Android 6，<br>也变成<em>液态玻璃</em>。</h2>
       <p class="final-sub">APK 约 1.3 MB · 网页版零安装 · 源码标准 ZIP</p>
       <div class="actions center">
-        <a class="lgbtn lgbtn-lime" data-tone="lime" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.0.0</span></a>
-        <a class="lgbtn lgbtn-light" data-tone="light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
-        <a class="lgbtn lgbtn-light" data-tone="light" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip"><span class="lg-label">下载完整源码 · ZIP</span></a>
+        <a class="btn btn-lime" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.0.0</span></a>
+        <a class="btn btn-light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
+        <a class="btn btn-light" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip"><span class="lg-label">下载完整源码 · ZIP</span></a>
       </div>
       <p class="final-meta">Android 6.0+ · v2 签名 · 无需 Root / Xposed / 第三方特权服务</p>
     </div>
@@ -826,173 +842,6 @@ img{max-width:100%}
     });
   });
 
-  /* ================= lightweight liquid-glass buttons =================
-     Each button is rendered into a small canvas: capsule SDF, chromatic
-     edge displacement sampled from a viewport colour field, frosted body,
-     top specular + bottom inner shadow. On press the glass bends more. */
-  var amb = {w:96,h:64,data:null};
-  function buildAmbient(){
-    var cw = amb.w, ch = amb.h, arr = new Uint8ClampedArray(cw*ch*3);
-    var blobs = [
-      [0.08, 0.28, 0.22, [31,60,255]],
-      [0.92, 0.12, 0.20, [200,255,61]],
-      [0.82, 0.80, 0.21, [255,92,58]],
-      [0.30, 0.86, 0.20, [107,77,255]],
-      [0.52, 0.46, 0.16, [18,184,166]]
-    ];
-    for (var y=0;y<ch;y++){
-      for (var x=0;x<cw;x++){
-        var u=x/cw, v=y/ch;
-        var r=243, g=240, b=232;
-        for (var i=0;i<blobs.length;i++){
-          var bl=blobs[i], dx=u-bl[0], dy=(v-bl[1])*1.35;
-          var w=Math.exp(-(dx*dx+dy*dy)/(2*bl[2]*bl[2])) * 0.78;
-          r += (bl[3][0]-r)*w; g += (bl[3][1]-g)*w; b += (bl[3][2]-b)*w;
-        }
-        // diagonal coloured bands so refraction is visible at the rim
-        var band = 0.5 + 0.5*Math.sin((u*7.5 + v*10.5)*2.2);
-        r += (255-r)*0.10*band; g += (184-g)*0.08*(1-band); b += (61-b)*0.08*band;
-        var idx=(y*cw+x)*3;
-        arr[idx]=clamp(r,0,255); arr[idx+1]=clamp(g,0,255); arr[idx+2]=clamp(b,0,255);
-      }
-    }
-    amb.data = arr;
-  }
-  buildAmbient();
-  function sampleAmb(x,y){
-    var u = x / Math.max(1, window.innerWidth), v = y / Math.max(1, window.innerHeight);
-    var ix = clamp(Math.floor(u*(amb.w-1)),0,amb.w-1), iy = clamp(Math.floor(v*(amb.h-1)),0,amb.h-1);
-    var i = (iy*amb.w+ix)*3;
-    return [amb.data[i], amb.data[i+1], amb.data[i+2]];
-  }
-  function sstep(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
-
-  var glassButtons = [];
-  function drawGlass(inst, press, gx, gy){
-    var el = inst.el, canvas = inst.canvas, rect = inst.rect;
-    if (!rect || rect.width < 4 || rect.height < 4) return;
-    var cw = Math.max(8, Math.ceil(rect.width/2)), ch = Math.max(6, Math.ceil(rect.height/2));
-    if (canvas.width !== cw || canvas.height !== ch){ canvas.width = cw; canvas.height = ch; }
-    var ctx = canvas.getContext('2d');
-    var img = ctx.createImageData(cw, ch), out = img.data;
-    var W = rect.width, H = rect.height, R = H/2, cx = W/2, cy = H/2;
-    var tone = el.getAttribute('data-tone') || 'dark';
-    var tint = tone === 'dark' ? [14,16,24] : (tone === 'lime' ? [200,255,61] : [255,255,255]);
-    var ta = tone === 'dark' ? 0.80 : (tone === 'lime' ? 0.78 : 0.60);
-    var px0 = rect.left + (window.pageXOffset || 0), py0 = rect.top + (window.pageYOffset || 0);
-    var bendMax = (tone === 'dark' ? 26 : 30) * (1 + 0.85*press);
-    for (var y=0;y<ch;y++){
-      for (var x=0;x<cw;x++){
-        var lx = x*2 + 1, ly = y*2 + 1;
-        // capsule SDF: distance to horizontal segment (cx-halfLen .. cx+halfLen, cy)
-        var qx = Math.max(Math.abs(lx-cx) - (W/2 - R), 0);
-        var qy = ly - cy;
-        var len = Math.sqrt(qx*qx + qy*qy);
-        var d = len - R;
-        var alpha = sstep(0.65, -0.65, d);
-        var o = (y*cw+x)*4;
-        if (alpha <= 0.001) continue;
-        var inner = clamp(-d / Math.max(8, H*0.33), 0, 1);
-        var local = sstep(0.06, 0.70, inner);
-        var localTa = ta * (0.08 + 0.92*local);
-        var bend = Math.pow(1 - inner, 2.0) * bendMax;
-        // outward normal of capsule
-        var nx, ny;
-        if (len > 0.001){ nx = qx>0.001 ? (Math.sign(lx-cx)*qx + 0) / len : 0; ny = qy / len; }
-        else { nx = 0; ny = -1; }
-        if (qx <= 0.001 && Math.abs(qy) < 0.001){ nx = 0; ny = -1; }
-        var vx = rect.left + lx, vy = rect.top + ly;
-        var disp = bend;
-        var sx = vx + nx*disp, sy = vy + ny*disp;
-        // chromatic sampling: R/G/B slightly different bend
-        var cr = sampleAmb(sx - nx*2.6, sy - ny*2.6);
-        var cg = sampleAmb(sx, sy);
-        var cb = sampleAmb(sx + nx*2.9, sy + ny*2.9);
-        var r = cr[0]*(1-localTa) + tint[0]*localTa;
-        var g = cg[1]*(1-localTa) + tint[1]*localTa;
-        var b = cb[2]*(1-localTa) + tint[2]*localTa;
-        // chromatic dispersion is strongest at the clear rim
-        var edgeMix = 1 - local;
-        r += (cr[0]-cg[0]) * 0.58 * edgeMix;
-        g += (cg[1]-cb[1]) * 0.16 * edgeMix;
-        b += (cb[2]-cg[2]) * 0.58 * edgeMix;
-        // top-left specular sweep
-        var spec = sstep(H*0.62, -H*0.15, ly) * sstep(W*0.72, 0, lx) * 0.26;
-        // moving pointer glint
-        if (gx != null){
-          var dgx = lx-gx, dgy = ly-gy;
-          spec += Math.exp(-(dgx*dgx+dgy*dgy)/(2*(H*0.55)*(H*0.55))) * 0.22 * (0.4+press*0.6);
-        }
-        // crisp inner rim
-        var rim = sstep(2.6, 0.15, -d) * 0.62;
-        var bottomShade = sstep(H*0.42, H*0.52, ly) * rim * (tone==='dark' ? 0.35 : 0.28);
-        var add = tone === 'dark' ? (spec*235 + rim*255) : (spec*255 + rim*255);
-        r = r*(1-rim*0.55) + add*0.55;
-        g = g*(1-rim*0.55) + add*0.55;
-        b = b*(1-rim*0.55) + add*0.55;
-        if (tone === 'dark'){
-          r -= bottomShade*120; g -= bottomShade*120; b -= bottomShade*120;
-        }
-        out[o] = clamp(r,0,255);
-        out[o+1] = clamp(g,0,255);
-        out[o+2] = clamp(b,0,255);
-        out[o+3] = alpha * 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-  }
-
-  function measureGlass(inst){
-    var r = inst.el.getBoundingClientRect();
-    inst.rect = {left:r.left, top:r.top, width:r.width, height:r.height};
-  }
-  function initGlass(el){
-    if (el.__lg) return;
-    var canvas = doc.createElement('canvas');
-    canvas.className = 'lgfx'; canvas.setAttribute('aria-hidden','true');
-    el.insertBefore(canvas, el.firstChild);
-    var inst = {el:el, canvas:canvas, rect:null, press:0, tp:0, raf:0, last:0, gx:null, gy:null, active:false, pid:null};
-    el.__lg = inst; glassButtons.push(inst);
-    measureGlass(inst); drawGlass(inst, 0, null, null);
-    function kick(){ if (!inst.raf){ inst.last = performance.now(); inst.raf = requestAnimationFrame(function step(now){
-      var dt = Math.min(0.05, (now - inst.last)/1000); inst.last = now;
-      // spring toward tp
-      var k = 190, c = 17;
-      var acc = (inst.tp - inst.press)*k - (inst.vel||0)*c;
-      inst.vel = (inst.vel||0) + acc*dt;
-      inst.press += inst.vel*dt;
-      drawGlass(inst, clamp(inst.press,0,1.2), inst.gx, inst.gy);
-      if (Math.abs(inst.tp-inst.press) < 0.002 && Math.abs(inst.vel||0) < 0.01){
-        inst.press = inst.tp; inst.vel = 0; inst.raf = 0; drawGlass(inst, inst.press, inst.gx, inst.gy);
-      } else inst.raf = requestAnimationFrame(step);
-    }); } }
-    if (reduce) return;
-    el.addEventListener('pointerdown', function(e){
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      inst.active = true; inst.pid = e.pointerId; inst.tp = 1;
-      measureGlass(inst);
-      var r = inst.rect; inst.gx = (e.clientX - r.left); inst.gy = (e.clientY - r.top);
-      try { el.setPointerCapture(e.pointerId); } catch(_){}
-      kick();
-    });
-    el.addEventListener('pointermove', function(e){
-      if (!inst.active || e.pointerId !== inst.pid) return;
-      inst.gx = e.clientX - inst.rect.left; inst.gy = e.clientY - inst.rect.top; kick();
-    });
-    function up(e){
-      if (!inst.active || (e && e.pointerId !== inst.pid)) return;
-      inst.active = false; inst.pid = null; inst.tp = 0; inst.gx = null; inst.gy = null; kick();
-    }
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-    el.addEventListener('pointerleave', function(){ if (!inst.active){ inst.gx = null; inst.gy = null; drawGlass(inst, inst.press, null, null); } });
-  }
-  $$('.lgbtn').forEach(initGlass);
-  var rz; addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){
-    glassButtons.forEach(function(inst){ measureGlass(inst); drawGlass(inst, inst.press, null, null); });
-  }, 120); });
-  addEventListener('load', function(){ glassButtons.forEach(function(inst){ measureGlass(inst); drawGlass(inst, inst.press, null, null); }); });
-  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function(){ glassButtons.forEach(function(inst){ measureGlass(inst); drawGlass(inst, inst.press, null, null); }); });
 })();
 </script>
 </body>
