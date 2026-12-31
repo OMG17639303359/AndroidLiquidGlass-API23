@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#f3f0e8">
+<meta name="description" content="AndroidLiquidGlass-API23 1.0.0 · 把原版 AGSL 液态玻璃折射、模糊与色散改成 CPU 逐像素计算，兼容 Android 6.0（API 23）；同一套源码编译成网页版。">
+<title>AndroidLiquidGlass-API23 1.0.0 · 液态玻璃下放档案</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2312141a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23c8ff3d'/%3E%3Ccircle cx='16' cy='16' r='9' stroke='%23fff' stroke-opacity='.55' stroke-width='1.2'/%3E%3Cpath d='M11 14.5c.8-3 3-4.8 5.6-5' stroke='%2312141a' stroke-width='1.6' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f3f0e8; --paper2:#e8e3d7; --paper3:#dcd6c7;
+  --ink:#12141a; --ink2:#1a1d25; --mut:#5f645f; --fnt:#8b8d86;
+  --line:rgba(18,20,26,.15); --line2:rgba(18,20,26,.32);
+  --blue:#1f3cff; --lime:#c8ff3d; --coral:#ff5c3a; --violet:#6b4dff; --teal:#12b8a6;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"Arial Black","Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+  line-height:1.65;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:radial-gradient(rgba(18,20,26,.055) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+::selection{background:var(--lime);color:var(--ink)}
+.wrap{width:min(1240px,100% - 64px);margin:0 auto}
+.mono{font-family:var(--mono)}
+
+/* progress */
+.progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:300;background:rgba(18,20,26,.08)}
+.progress i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--blue),var(--teal) 36%,var(--lime) 62%,var(--coral));will-change:transform}
+
+/* header */
+.head{position:fixed;top:0;left:0;right:0;z-index:250;background:rgba(243,240,232,.86);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+  border-bottom:1px solid var(--line)}
+.head-in{width:min(1240px,100% - 64px);height:64px;margin:0 auto;display:flex;align-items:center;gap:26px}
+.mark{display:flex;align-items:center;gap:11px;flex:none}
+.mark-badge{display:flex;align-items:center;justify-content:center;width:42px;height:38px;border-radius:11px;background:var(--ink);color:var(--lime);
+  font:800 10px/1 var(--mono);letter-spacing:-.05em;white-space:nowrap;position:relative;overflow:hidden}
+.mark-badge::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.28),transparent 46%)}
+.mark-badge b{color:#fff;font-weight:800}
+.mark-name{display:flex;flex-direction:column;font-weight:800;font-size:15px;line-height:1.15;letter-spacing:-.02em}
+.mark-name small{font:500 9.5px/1.4 var(--mono);color:var(--mut);letter-spacing:.06em}
+.head nav{display:flex;gap:26px;margin-left:18px}
+.head nav a{font-size:13.5px;font-weight:600;color:var(--mut);position:relative;padding:4px 0;transition:color .2s}
+.head nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--blue);transform:scaleX(0);transform-origin:0 50%;transition:transform .28s var(--ease)}
+.head nav a:hover,.head nav a.on{color:var(--ink)}
+.head nav a:hover::after,.head nav a.on::after{transform:scaleX(1)}
+.head-act{margin-left:auto;display:flex;align-items:center;gap:10px}
+.ver{font:600 10px/1 var(--mono);letter-spacing:.08em;border:1px solid var(--line2);border-radius:99px;padding:7px 10px}
+.head-cta{display:inline-flex;align-items:center;height:36px;padding:0 15px;border-radius:99px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;transition:transform .2s,background .2s}
+.head-cta:hover{background:var(--blue)}
+.head-gh{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:7px 4px;border-bottom:1.5px solid var(--ink)}
+.head-gh span{font-family:var(--mono);font-size:11px}
+
+/* hero */
+.hero{position:relative;padding:122px 0 54px;overflow:hidden}
+.hero-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.hero-bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.62}
+.hero-bg i:nth-child(1){width:520px;height:520px;right:-130px;top:-120px;background:radial-gradient(circle,#3d5bff,transparent 68%)}
+.hero-bg i:nth-child(2){width:420px;height:420px;left:-170px;top:260px;background:radial-gradient(circle,#b6f53a,transparent 68%);opacity:.5}
+.hero-bg i:nth-child(3){width:380px;height:380px;right:22%;bottom:-220px;background:radial-gradient(circle,#ff7657,transparent 68%);opacity:.42}
+.hero-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:52px;align-items:center}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--mut)}
+.eyebrow-no{display:inline-grid;place-items:center;padding:4px 7px;background:var(--ink);color:var(--lime);border-radius:5px;font-size:10px}
+.hero h1{margin:22px 0 0;font-family:var(--disp);font-weight:900;font-size:clamp(48px,6.5vw,94px);line-height:.95;letter-spacing:-.055em}
+.hero h1 .outline{color:transparent;-webkit-text-stroke:2.2px var(--ink);letter-spacing:-.045em}
+.hero h1 .mark{display:inline-block;position:relative;z-index:0;padding:0 .04em;letter-spacing:-.05em}
+.hero h1 .mark::before{content:"";position:absolute;left:-.03em;right:-.03em;bottom:.05em;height:.36em;background:var(--lime);z-index:-1;transform:rotate(-1.2deg);border:1.5px solid var(--ink)}
+.lead{margin:26px 0 0;max-width:560px;font-size:15.5px;line-height:1.9;color:var(--mut)}
+.lead b{color:var(--ink);font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.actions.center{justify-content:center}
+.hero-links{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:18px;font-size:12.5px;color:var(--mut)}
+.hero-links a{font-weight:700;color:var(--ink);border-bottom:1.5px solid var(--line2);padding-bottom:1px}
+.hero-links a:hover{border-color:var(--blue);color:var(--blue)}
+.badges{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:22px 0 0}
+.badges li{font:600 10px/1 var(--mono);letter-spacing:.05em;padding:7px 9px;border:1px solid var(--line2);border-radius:4px;background:rgba(255,255,255,.34)}
+
+/* liquid glass buttons */
+.lgbtn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:54px;padding:0 26px;border:0;border-radius:999px;cursor:pointer;isolation:isolate;overflow:hidden;
+  background:transparent;font-size:14px;font-weight:750;letter-spacing:.01em;white-space:nowrap;
+  box-shadow:0 14px 30px rgba(18,20,26,.18),0 1px 0 rgba(255,255,255,.7) inset;
+  transition:box-shadow .3s var(--ease),transform .2s var(--ease);
+  -webkit-tap-highlight-color:transparent;user-select:none;
+}
+.lgbtn:hover{box-shadow:0 18px 36px rgba(18,20,26,.24),0 1px 0 rgba(255,255,255,.7) inset}
+.lgbtn:active{transform:translateY(1px)}
+.lgbtn canvas.lgfx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+.lgbtn .lg-label{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;pointer-events:none}
+.lgbtn svg{width:17px;height:17px;flex:none}
+.lgbtn-dark{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+.lgbtn-light{color:var(--ink)}
+.lgbtn-lime{color:var(--ink)}
+.lgbtn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+
+/* hero art */
+.hero-art{position:relative;min-height:590px;display:flex;align-items:center;justify-content:center;perspective:1200px}
+.art-card{
+  position:relative;width:min(520px,100%);padding:20px 22px 30px;border-radius:30px;
+  background:
+    radial-gradient(90% 80% at 86% 8%,rgba(200,255,61,.9),transparent 54%),
+    radial-gradient(70% 70% at 8% 96%,rgba(255,92,58,.88),transparent 56%),
+    linear-gradient(145deg,#2543ff,#1b33e0 48%,#5b3cff);
+  border:1px solid rgba(255,255,255,.34);
+  box-shadow:0 34px 70px rgba(26,38,150,.35),inset 0 1px 0 rgba(255,255,255,.35);
+  transform:rotate(-1.6deg);overflow:visible;
+}
+.art-card::before{content:"";position:absolute;inset:0;border-radius:30px;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1px);background-size:14px 14px;opacity:.55}
+.art-meta{position:relative;display:flex;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:12px;
+  border-bottom:1px dashed rgba(255,255,255,.4);font:600 9.5px/1.4 var(--mono);letter-spacing:.08em;color:#fff}
+.art-frame{
+  position:relative;z-index:1;width:min(248px,57%);margin:4px auto 0;padding:7px;border-radius:28px;
+  background:#0c0e14;border:1px solid rgba(255,255,255,.28);
+  box-shadow:0 24px 42px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.08);
+  transform:rotate(2.4deg);
+}
+.art-frame img{display:block;width:100%;height:auto;border-radius:21px}
+.art-card .tag{
+  position:absolute;z-index:3;display:inline-flex;align-items:baseline;gap:5px;
+  background:#111318;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:8px;
+  padding:8px 10px;font-size:11px;font-weight:700;box-shadow:0 10px 22px rgba(0,0,0,.26);
+}
+.art-card .tag b{font:800 12px/1 var(--mono);color:var(--lime)}
+.art-card .t1{left:-16px;top:72px;transform:rotate(-4deg)}
+.art-card .t2{right:-14px;top:46%;transform:rotate(3deg)}
+.art-card .t3{left:22px;bottom:24px;transform:rotate(2deg)}
+.art-stamp{
+  position:absolute;right:6px;bottom:2px;z-index:4;width:108px;height:108px;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:var(--lime);color:var(--ink);border:2px solid var(--ink);box-shadow:5px 6px 0 var(--ink);
+  font:900 19px/1 var(--disp);letter-spacing:-.03em;transform:rotate(7deg);
+}
+.art-stamp em{font:700 8px/1.5 var(--mono);font-style:normal;letter-spacing:.08em}
+
+/* ledger band */
+.ledger{background:var(--ink);color:var(--paper);position:relative;overflow:hidden}
+.ledger::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:20px 20px;opacity:.5;pointer-events:none}
+.ledger-grid{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:34px 0 36px}
+.ledger-item{padding:2px 26px 0;border-left:1px solid rgba(255,255,255,.18)}
+.ledger-item:first-child{padding-left:0;border-left:0}
+.ledger-item .lb{display:block;font:600 9.5px/1.4 var(--mono);letter-spacing:.1em;color:rgba(255,255,255,.5);margin-bottom:8px}
+.ledger-item strong{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(34px,3.8vw,56px);line-height:1;letter-spacing:-.045em;color:var(--lime)}
+.ledger-item p{margin:8px 0 0;font-size:12px;color:rgba(255,255,255,.72)}
+
+/* section basics */
+.sec{padding:104px 0 0}
+.sec-no{margin:0 0 14px;font:600 10.5px/1.5 var(--mono);letter-spacing:.1em;color:var(--blue)}
+.sec-no.light{color:var(--lime)}
+.sec h2{margin:0;font-family:var(--disp);font-weight:900;font-size:clamp(34px,4.6vw,64px);line-height:1.02;letter-spacing:-.05em}
+
+/* how */
+.how-grid{display:grid;grid-template-columns:.86fr 1.14fr;gap:64px;align-items:start}
+.how-side{position:sticky;top:98px}
+.how-side p{max-width:410px;margin:22px 0 0;font-size:14.5px;line-height:1.9;color:var(--mut)}
+.formula{display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:24px;padding:10px 12px;background:var(--ink);color:#fff;border-radius:8px;font:600 11px/1 var(--mono);box-shadow:4px 4px 0 var(--lime)}
+.formula i{font-style:normal;color:var(--lime)}
+.how-list{border-bottom:1px solid var(--line2)}
+.how-row{display:grid;grid-template-columns:58px 1fr;gap:20px;padding:28px 4px 30px;border-top:1px solid var(--line2);transition:background .3s,padding .3s}
+.how-row:hover{background:rgba(255,255,255,.45);padding-left:12px;padding-right:12px}
+.how-row .rn{font:700 11px/1 var(--mono);padding-top:5px;color:var(--blue)}
+.how-row h3{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.how-row p{margin:9px 0 0;font-size:13.5px;line-height:1.85;color:var(--mut)}
+.how-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.how-tags span{font:600 9.5px/1.3 var(--mono);letter-spacing:.03em;padding:5px 7px;border:1px solid var(--line);border-radius:4px;color:var(--mut);background:rgba(255,255,255,.35)}
+
+/* modules dark */
+.modules{margin-top:104px;background:var(--ink);color:var(--paper);padding:84px 0 88px;position:relative;overflow:hidden}
+.modules::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(60% 50% at 92% 0%,rgba(31,60,255,.55),transparent 70%),radial-gradient(46% 44% at 4% 100%,rgba(200,255,61,.16),transparent 70%),radial-gradient(rgba(255,255,255,.11) 1px,transparent 1px);
+  background-size:auto,auto,22px 22px}
+.modules .wrap{position:relative}
+.mod-head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap}
+.mod-head h2{color:#fff}
+.mod-filter{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:16px}
+.chipf{background:none;border:0;border-bottom:2px solid transparent;padding:4px 0;cursor:pointer;color:rgba(255,255,255,.55);font:600 12px/1.4 var(--sans);transition:color .2s,border-color .2s}
+.chipf:hover{color:#fff}
+.chipf[aria-pressed="true"]{color:var(--lime);border-color:var(--lime)}
+.cap-count{font:600 10px/1 var(--mono);letter-spacing:.08em;color:rgba(255,255,255,.45);white-space:nowrap}
+.cap-count b{color:var(--lime)}
+.mod-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:46px;margin-top:34px}
+.mod{padding:22px 2px 24px;border-top:1px solid rgba(255,255,255,.18);transition:padding .3s var(--ease),background .3s}
+.mod:hover{padding-left:12px;padding-right:12px;background:rgba(255,255,255,.035)}
+.mod-top{display:flex;align-items:center;gap:10px}
+.mod-no{font:700 10px/1 var(--mono);color:var(--lime)}
+.mod-cat{font:600 9px/1 var(--mono);letter-spacing:.12em;color:rgba(255,255,255,.45)}
+.mod-plus{margin-left:auto;font:400 18px/1 var(--mono);color:rgba(255,255,255,.35);transition:transform .35s,color .25s}
+.mod:hover .mod-plus{transform:rotate(90deg);color:var(--lime)}
+.mod h3{margin:12px 0 0;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#fff;transition:color .25s}
+.mod:hover h3{color:var(--lime)}
+.mod p{margin:8px 0 0;font-size:12.8px;line-height:1.82;color:rgba(255,255,255,.66)}
+[hidden]{display:none!important}
+
+/* shots reel */
+.shots-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.reel-ctrl{display:flex;align-items:center;gap:10px;padding-bottom:6px}
+.reel-ctrl span{font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--mut);margin-right:4px}
+.reel-ctrl button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-size:16px;line-height:1;display:grid;place-items:center;transition:background .2s,color .2s,transform .2s}
+.reel-ctrl button:hover{background:var(--ink);color:var(--lime)}
+.reel-ctrl button:active{transform:scale(.94)}
+.reel{display:flex;gap:18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:30px 2px 24px;scrollbar-width:thin;scrollbar-color:var(--blue) rgba(18,20,26,.08);-webkit-overflow-scrolling:touch}
+.reel::-webkit-scrollbar{height:7px}
+.reel::-webkit-scrollbar-track{background:rgba(18,20,26,.08);border-radius:99px}
+.reel::-webkit-scrollbar-thumb{background:var(--blue);border-radius:99px}
+.snap{flex:0 0 clamp(196px,22.5vw,256px);margin:0;scroll-snap-align:start}
+.snap-img{border-radius:18px;overflow:hidden;border:1px solid var(--line2);background:#0c0e14;box-shadow:0 16px 34px rgba(18,20,26,.14);transition:transform .4s var(--ease),box-shadow .4s}
+.snap:hover .snap-img{transform:translateY(-5px) rotate(-.6deg);box-shadow:0 24px 44px rgba(18,20,26,.2)}
+.snap img{display:block;width:100%;height:auto}
+.snap figcaption{display:flex;align-items:baseline;gap:7px;padding:11px 2px 0;font-size:12px}
+.snap figcaption span{font:700 9.5px/1 var(--mono);color:var(--blue)}
+.snap figcaption b{font-weight:700;flex:1}
+.snap figcaption em{font:600 9px/1 var(--mono);font-style:normal;padding:4px 6px;border-radius:4px;background:var(--paper2);color:var(--mut)}
+
+/* manifest */
+.man-grid{display:grid;grid-template-columns:.78fr 1.22fr;gap:64px;align-items:start}
+.man-side{position:sticky;top:98px}
+.man-side>p{max-width:360px;margin:22px 0 0;font-size:14px;line-height:1.9;color:var(--mut)}
+.stamp{width:118px;height:118px;margin-top:30px;border:2.5px solid var(--blue);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--blue);font:900 14px/1.2 var(--disp);letter-spacing:.03em;transform:rotate(-8deg);position:relative}
+.stamp::before{content:"";position:absolute;inset:7px;border:1px dashed var(--blue);border-radius:50%;opacity:.6}
+.stamp small{font:600 7.5px/1.5 var(--mono);letter-spacing:.06em}
+.man-table{border-top:1px solid var(--line2)}
+.mrow{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:15px 2px;border-bottom:1px solid var(--line);align-items:start}
+.mk{font:600 10px/1.7 var(--mono);letter-spacing:.05em;color:var(--mut)}
+.mv{font-size:13px;line-height:1.7;color:var(--ink);min-width:0}
+.mv code{font:500 11.5px/1.6 var(--mono);background:var(--paper2);padding:2px 6px;border-radius:4px;word-break:break-all}
+.mv .sha{display:inline;background:none;padding:0;font-size:11px;letter-spacing:-.01em}
+.copy{margin-left:8px;border:1.5px solid var(--ink);background:transparent;border-radius:99px;padding:4px 10px;font:600 10.5px/1.2 var(--sans);cursor:pointer;transition:background .2s,color .2s;white-space:nowrap}
+.copy:hover{background:var(--ink);color:var(--lime)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.note{border-left:3px solid var(--blue);background:rgba(255,255,255,.38);padding:18px 18px 16px;border-radius:0 12px 12px 0}
+.note.alt{border-color:var(--coral)}
+.note h3{margin:0;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.note ul{margin:10px 0 0;padding-left:16px}
+.note li{font-size:12.3px;line-height:1.8;color:var(--ink);margin:6px 0}
+.note b{font-weight:700}
+.note code{font:500 11px/1.4 var(--mono);background:var(--paper2);padding:1px 4px;border-radius:3px}
+
+/* final */
+.final{margin-top:104px;background:var(--blue);color:#fff;position:relative;overflow:hidden;padding:92px 0 86px}
+.final::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(46% 70% at 90% 12%,rgba(200,255,61,.9),transparent 62%),radial-gradient(44% 64% at 4% 96%,rgba(255,92,58,.72),transparent 64%),radial-gradient(rgba(255,255,255,.22) 1px,transparent 1px);
+  background-size:auto,auto,22px 22px;opacity:.85}
+.final .wrap{position:relative;text-align:center}
+.final h2{color:#fff;font-family:var(--disp);font-weight:900;line-height:.99;font-size:clamp(38px,6vw,82px);letter-spacing:-.055em}
+.final h2 em{font-style:normal;color:var(--lime)}
+.final-sub{margin:20px auto 0;max-width:520px;font-size:14px;line-height:1.8;color:rgba(255,255,255,.82)}
+.final .actions{margin-top:32px}
+.final-meta{margin:22px 0 0;font:500 10.5px/1.6 var(--mono);letter-spacing:.04em;color:rgba(255,255,255,.68)}
+
+/* footer */
+.foot{background:var(--paper);padding:44px 0 52px}
+.foot-in{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;flex-wrap:wrap}
+.foot-mark{display:inline-block;padding:5px 8px;background:var(--ink);color:var(--lime);border-radius:6px;font:800 11px/1 var(--mono);margin-bottom:9px}
+.foot p{margin:0;font-size:11.5px;line-height:1.8;color:var(--mut)}
+.foot p b{color:var(--ink)}
+.foot-credit{flex:1;min-width:220px;padding-top:2px}
+.foot-links{display:flex;flex-direction:column;gap:8px;align-items:flex-end;font-size:12px;font-weight:700}
+.foot-links a{border-bottom:1.5px solid var(--line2);padding-bottom:1px}
+.foot-links a:hover{color:var(--blue);border-color:var(--blue)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;z-index:400;padding:11px 16px;border-radius:10px;background:var(--ink);color:#fff;font-size:12.5px;box-shadow:0 16px 38px rgba(0,0,0,.3);transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .25s,transform .3s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* reveal + hero load */
+.reveal{opacity:1}
+.js .reveal{opacity:0;transform:translateY(18px)}
+.js .reveal.in{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.js .hero-copy>*{animation:rise .85s var(--ease) both}
+.js .hero-copy>*:nth-child(2){animation-delay:.06s}
+.js .hero-copy>*:nth-child(3){animation-delay:.12s}
+.js .hero-copy>*:nth-child(4){animation-delay:.18s}
+.js .hero-copy>*:nth-child(n+5){animation-delay:.24s}
+.js .hero-art{animation:rise .95s .12s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* responsive */
+@media(max-width:1040px){
+  .head nav{display:none}
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero-copy{max-width:720px}
+  .hero-art{min-height:0;margin-top:4px}
+  .art-card{width:min(500px,100%)}
+  .how-grid,.man-grid{grid-template-columns:1fr;gap:40px}
+  .how-side,.man-side{position:static}
+  .mod-grid{column-gap:30px}
+}
+@media(max-width:760px){
+  .wrap,.head-in{width:min(1240px,100% - 36px)}
+  .head-in{height:58px;gap:10px}
+  .mark-name small{display:none}
+  .mark-badge{width:34px;height:34px;border-radius:9px}
+  .mark-name{font-size:13.5px}
+  .ver{display:none}
+  .head-cta{height:34px;padding:0 12px;font-size:11.5px}
+  .head-gh{font-size:11.5px}
+  .hero{padding:96px 0 38px}
+  .hero h1{font-size:clamp(44px,13vw,68px)}
+  .hero h1 .outline{-webkit-text-stroke-width:1.8px}
+  .lead{font-size:14px;margin-top:20px}
+  .actions{gap:10px;margin-top:24px}
+  .lgbtn{min-height:50px;padding:0 20px;font-size:13px}
+  .hero-art{margin-top:8px}
+  .art-card{padding:16px 14px 22px;border-radius:24px;transform:none}
+  .art-card::before{border-radius:24px}
+  .art-frame{width:min(226px,64%);transform:rotate(1.8deg)}
+  .art-meta{font-size:8px;padding-bottom:9px;margin-bottom:8px}
+  .art-card .tag{font-size:9.5px;padding:6px 7px}
+  .art-card .tag b{font-size:10.5px}
+  .art-card .t1{left:8px;top:56px}
+  .art-card .t2{right:4px;top:47%}
+  .art-card .t3{left:12px;bottom:16px}
+  .art-stamp{width:84px;height:84px;font-size:15px;right:2px;bottom:-14px;box-shadow:4px 4px 0 var(--ink)}
+  .art-stamp em{font-size:6.5px}
+  .ledger-grid{grid-template-columns:1fr 1fr;padding:8px 0 12px}
+  .ledger-item{padding:20px 14px 18px;border-left:0;border-top:1px solid rgba(255,255,255,.16)}
+  .ledger-item:nth-child(-n+2){border-top:0}
+  .ledger-item:nth-child(even){border-left:1px solid rgba(255,255,255,.16);padding-left:18px}
+  .ledger-item:first-child{padding-left:0}
+  .ledger-item:nth-child(2){padding-left:18px}
+  .ledger-item strong{font-size:38px}
+  .sec{padding-top:72px}
+  .sec h2{font-size:clamp(34px,10vw,48px)}
+  .how-row{grid-template-columns:38px 1fr;gap:12px;padding:22px 2px 24px}
+  .how-row:hover{padding-left:2px;padding-right:2px;background:none}
+  .how-row h3{font-size:18px}
+  .modules{margin-top:72px;padding:60px 0 58px}
+  .mod-head{align-items:flex-start;gap:22px}
+  .mod-filter{gap:12px}
+  .chips{gap:13px}
+  .mod-grid{grid-template-columns:1fr;margin-top:24px}
+  .mod{padding:19px 0 20px}
+  .mod:hover{padding-left:0;padding-right:0;background:none}
+  .shots-head{align-items:flex-start;gap:16px}
+  .reel{margin-left:-18px;margin-right:-18px;padding:22px 18px 20px;gap:14px}
+  .snap{flex-basis:min(68vw,236px)}
+  .man-grid{gap:30px}
+  .mrow{grid-template-columns:1fr;gap:4px;padding:13px 0}
+  .mk{font-size:9.5px}
+  .mv{font-size:12.5px}
+  .notes{grid-template-columns:1fr;gap:12px}
+  .final{margin-top:72px;padding:64px 0 58px}
+  .final h2{font-size:clamp(36px,11.5vw,58px)}
+  .final .actions{flex-direction:column;align-items:stretch}
+  .final .actions .lgbtn{width:100%}
+  .foot-in{gap:20px}
+  .foot-links{align-items:flex-start}
+}
+@media(max-width:420px){
+  .mark-name{display:none}
+  .head-in{gap:6px}
+  .lead{font-size:13.5px}
+  .hero-links{font-size:11.5px;gap:7px}
+  .art-frame{width:min(208px,66%)}
+  .art-card .t2{right:0}
+  .hero h1{font-size:clamp(42px,13.6vw,56px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .js .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+
+<header class="head">
+  <div class="head-in">
+    <a class="mark" href="#top" aria-label="AndroidLiquidGlass-API23 首页">
+      <span class="mark-badge">LG<b>:23</b></span>
+      <span class="mark-name">AndroidLiquidGlass<small>API 23 向下兼容分支</small></span>
+    </a>
+    <nav aria-label="页面导航">
+      <a href="#why">实现</a>
+      <a href="#modules">能力</a>
+      <a href="#shots">截图</a>
+      <a href="#manifest">构建</a>
+    </nav>
+    <div class="head-act">
+      <span class="ver">v1.0.0</span>
+      <a class="head-cta" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download>下载 APK</a>
+      <a class="head-gh" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">GitHub <span>↗</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-no">01</span>ANDROID 6.0 → 12L / CPU SOFTWARE RENDERING</p>
+        <h1>把液态玻璃<br><span class="outline">下放到</span><br><span class="mark">Android 6.</span></h1>
+        <p class="lead">不是毛玻璃皮肤。把原版 <b>AGSL</b> 的折射、模糊、色散、高光与阴影改成 <b>CPU 逐像素计算</b>，老设备也能拖动真实的液态透镜；同一份 Compose Multiplatform 源码还编译出了网页版。</p>
+        <div class="actions">
+          <a class="lgbtn lgbtn-dark" data-tone="dark" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.3 MB</span></a>
+          <a class="lgbtn lgbtn-light" data-tone="light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
+        </div>
+        <div class="hero-links">
+          <a href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip">下载源码 ZIP</a><span>·</span>
+          <a href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">GitHub 仓库</a><span>·</span>
+          <span>Apache 2.0</span>
+        </div>
+        <ul class="badges">
+          <li>minSdk 23</li><li>无 Root</li><li>无 Xposed</li><li>v2 签名</li><li>WebAssembly</li>
+        </ul>
+      </div>
+
+      <div class="hero-art">
+        <div class="art-card">
+          <div class="art-meta"><span>SPECIMEN / 07</span><span>CONTROL CENTER · DARK</span></div>
+          <div class="art-frame">
+            <img src="assets/opt/07-control-center-dark-lg.webp" srcset="assets/opt/07-control-center-dark-sm.webp 360w, assets/opt/07-control-center-dark-lg.webp 640w" sizes="(max-width:760px) 220px, 248px" width="640" height="1422" fetchpriority="high" decoding="async" alt="Android 6 控制中心实机截图：13 块液态玻璃控件">
+          </div>
+          <span class="tag t1"><b>13</b> 块玻璃</span>
+          <span class="tag t2"><b>1/4</b> 像素量</span>
+          <span class="tag t3"><b>4</b> 线程</span>
+        </div>
+        <div class="art-stamp" aria-hidden="true">API 23<em>RUNS ON CPU</em></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ledger" aria-label="关键数据">
+    <div class="wrap ledger-grid">
+      <div class="ledger-item"><span class="lb">[ 01 ] 最低系统</span><strong class="num" data-count="23" data-suffix="+">23+</strong><p>Android 6.0 · API 23</p></div>
+      <div class="ledger-item"><span class="lb">[ 02 ] 控制中心</span><strong class="num" data-count="13" data-suffix="">13</strong><p>块独立液态玻璃</p></div>
+      <div class="ledger-item"><span class="lb">[ 03 ] 每帧计算</span><strong class="num" data-count="60" data-suffix="万">60万</strong><p>像素 · 约 0.5× 线性分辨率</p></div>
+      <div class="ledger-item"><span class="lb">[ 04 ] 渲染并行</span><strong class="num" data-count="4" data-suffix="">4</strong><p>条 CPU 线程 · 固定线程池</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="why">
+    <div class="wrap how-grid">
+      <aside class="how-side">
+        <p class="sec-no">01 / HOW IT WORKS</p>
+        <h2>不是套壳，<br>是把 GPU 公式<br>搬给 CPU。</h2>
+        <p>Android 13+ 才有的 RuntimeShader，在 API 23 上根本不存在。所以这里把 <b>vibrancy → blur → lens</b> 整条效果链拆开，逐像素在 CPU 上重算；参数保留，交互也保留。</p>
+        <div class="formula"><span>vibrancy()</span><i>→</i><span>blur(...)</span><i>→</i><span>lens(...)</span></div>
+      </aside>
+
+      <div class="how-list">
+        <article class="how-row reveal">
+          <span class="rn">01</span>
+          <div>
+            <h3>公式不改，折射自己算</h3>
+            <p>用 SDF 描述玻璃形状，边缘按法线方向弯折采样；预乘 RGBA、双线性采样、抗锯齿覆盖率蒙版都自己做，不靠一张模糊贴图假扮。</p>
+            <div class="how-tags"><span>SDF</span><span>BILINEAR</span><span>PREMULTIPLIED RGBA</span><span>AA MASK</span></div>
+          </div>
+        </article>
+        <article class="how-row reveal">
+          <span class="rn">02</span>
+          <div>
+            <h3>控制中心单独减负</h3>
+            <p>13 块玻璃只按 0.5× 线性分辨率计算，像素量直接降到 1/4；进度 20 档量化、高光 2° 一档、固定线程池复用，拖动时不反复分配，每帧约 60 万像素。</p>
+            <div class="how-tags"><span>0.5× SCALE</span><span>20 STEPS</span><span>2° HIGHLIGHT</span><span>4 THREADS</span></div>
+          </div>
+        </article>
+        <article class="how-row reveal">
+          <span class="rn">03</span>
+          <div>
+            <h3>交互全部是真的</h3>
+            <p>按钮四种材质、开关长按后变透镜、滑块跟手回弹、底部 Tab 能拖到中间、玻璃弹窗、选图换背景，以及自管文本编辑器和放大镜选区手柄。</p>
+            <div class="how-tags"><span>LONG PRESS</span><span>DRAG</span><span>SPRING</span><span>PICK IMAGE</span></div>
+          </div>
+        </article>
+        <article class="how-row reveal">
+          <span class="rn">04</span>
+          <div>
+            <h3>同一份源码再编译到浏览器</h3>
+            <p>网页版不是手写模拟页，而是 Compose Multiplatform 的 wasmJs 目标直接编译；WASM 串行下载、Range 续传并用 Cache API 持久缓存，刷新不再重下。</p>
+            <div class="how-tags"><span>COMPOSE MP</span><span>WASMJS</span><span>RANGE RESUME</span><span>CACHE API</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="modules" id="modules">
+    <div class="wrap">
+      <div class="mod-head">
+        <div>
+          <p class="sec-no light">02 / MODULES</p>
+          <h2>八块能力，<br>从组件到缓存。</h2>
+        </div>
+        <div class="mod-filter">
+          <div class="chips" role="group" aria-label="能力筛选">
+            <button class="chipf" type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button class="chipf" type="button" data-filter="comp" aria-pressed="false">组件</button>
+            <button class="chipf" type="button" data-filter="sys" aria-pressed="false">系统界面</button>
+            <button class="chipf" type="button" data-filter="perf" aria-pressed="false">性能</button>
+            <button class="chipf" type="button" data-filter="web" aria-pressed="false">网页版</button>
+            <button class="chipf" type="button" data-filter="compat" aria-pressed="false">兼容</button>
+          </div>
+          <span class="cap-count"><b id="capCount">08</b> / 08</span>
+        </div>
+      </div>
+      <div class="mod-grid" id="capGrid">
+        <article class="mod reveal" data-cat="comp">
+          <div class="mod-top"><span class="mod-no">01</span><span class="mod-cat">COMPONENTS</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>Buttons / Toggle / Slider / Tabs</h3>
+          <p>玻璃按钮的按压回弹、开关长按后的透镜、滑块弹簧跟手、底部 Tab 拖到中间、Dialog 弹窗——交互与原版保持一致。</p>
+        </article>
+        <article class="mod reveal" data-cat="sys">
+          <div class="mod-top"><span class="mod-no">02</span><span class="mod-cat">SYSTEM UI</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>锁屏 · 控制中心 · 全局背景</h3>
+          <p>自绘 SDF 锁屏时钟、13 块玻璃控制中心、全局同背景与单页选图；浅色 / 暗色跟随系统，不叠额外主题按钮。</p>
+        </article>
+        <article class="mod reveal" data-cat="perf">
+          <div class="mod-top"><span class="mod-no">03</span><span class="mod-cat">PERFORMANCE</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>控制中心 CPU 优化</h3>
+          <p>0.5× 线性分辨率，像素量砍到 1/4；进度 20 档、高光 2° 一档、4 线程并行、固定线程池复用，约 60 万像素/帧。</p>
+        </article>
+        <article class="mod reveal" data-cat="sys">
+          <div class="mod-top"><span class="mod-no">04</span><span class="mod-cat">MAGNIFIER</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>放大镜 · 自管编辑器</h3>
+          <p>自管文本编辑器：自绘光标与选区、蓝色水滴手柄、透镜放大、玻璃选区工具条，长按文本与拖手柄都能直接操作。</p>
+        </article>
+        <article class="mod reveal" data-cat="comp">
+          <div class="mod-top"><span class="mod-no">05</span><span class="mod-cat">PLAYGROUND</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>玻璃实验场</h3>
+          <p>Glass Playground 的形状网格与参数滑块、Adaptive Luminance 自适应亮度、Progressive Blur 渐进模糊、滚动容器都在。</p>
+        </article>
+        <article class="mod reveal" data-cat="web">
+          <div class="mod-top"><span class="mod-no">06</span><span class="mod-cat">WEBASSEMBLY</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>网页版 · 同源码编译</h3>
+          <p>同一套 Compose Multiplatform 源码编译成 WebAssembly；触屏长按、滑块拖动、Tab 拖到中间、换背景与深浅色完整保留。</p>
+        </article>
+        <article class="mod reveal" data-cat="compat">
+          <div class="mod-top"><span class="mod-no">07</span><span class="mod-cat">COMPATIBILITY</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>Android 6.0–12L 兼容层</h3>
+          <p>Android 6.0–12L 走 CPU 软件渲染，不依赖 AGSL / RuntimeShader；Android 13+ 保留原版 GPU 效果，参数与观感一致。</p>
+        </article>
+        <article class="mod reveal" data-cat="web">
+          <div class="mod-top"><span class="mod-no">08</span><span class="mod-cat">THEME & CACHE</span><span class="mod-plus" aria-hidden="true">+</span></div>
+          <h3>深浅色与加载缓存</h3>
+          <p>深浅色默认跟随系统；WASM 串行下载 + Range 续传 + Cache API 持久缓存，首次加载显示进度，之后刷新直接复用。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec shots" id="shots">
+    <div class="wrap">
+      <div class="shots-head">
+        <div>
+          <p class="sec-no">03 / EVIDENCE</p>
+          <h2>真机截图，14 张。</h2>
+        </div>
+        <div class="reel-ctrl">
+          <span>横向滑动查看</span>
+          <button id="reelPrev" type="button" aria-label="上一张截图">←</button>
+          <button id="reelNext" type="button" aria-label="下一张截图">→</button>
+        </div>
+      </div>
+      <div class="reel" id="reel" tabindex="0" aria-label="Android 6 实机截图，可横向滚动">
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/02-buttons-lg.webp" srcset="assets/opt/02-buttons-sm.webp 360w, assets/opt/02-buttons-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Buttons — Android 6 实机截图"></div>
+          <figcaption><span>01</span><b>Buttons</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/04-toggle-on-lg.webp" srcset="assets/opt/04-toggle-on-sm.webp 360w, assets/opt/04-toggle-on-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Toggle 长按 — Android 6 实机截图"></div>
+          <figcaption><span>02</span><b>Toggle 长按</b><em>长按态</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/05-slider-lg.webp" srcset="assets/opt/05-slider-sm.webp 360w, assets/opt/05-slider-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Slider 拖动 — Android 6 实机截图"></div>
+          <figcaption><span>03</span><b>Slider 拖动</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/06-bottom-tabs-lg.webp" srcset="assets/opt/06-bottom-tabs-sm.webp 360w, assets/opt/06-bottom-tabs-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="底部 Tab 栏 — Android 6 实机截图"></div>
+          <figcaption><span>04</span><b>底部 Tab 栏</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/07-bottom-tabs-alt-lg.webp" srcset="assets/opt/07-bottom-tabs-alt-sm.webp 360w, assets/opt/07-bottom-tabs-alt-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="Tab 拖到中间 — Android 6 实机截图"></div>
+          <figcaption><span>05</span><b>Tab 拖到中间</b><em>拖动中</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/07-control-center-dark-lg.webp" srcset="assets/opt/07-control-center-dark-sm.webp 360w, assets/opt/07-control-center-dark-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="控制中心 — Android 6 实机截图"></div>
+          <figcaption><span>06</span><b>控制中心</b><em>暗色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/08-dialog-lg.webp" srcset="assets/opt/08-dialog-sm.webp 360w, assets/opt/08-dialog-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="玻璃弹窗 — Android 6 实机截图"></div>
+          <figcaption><span>07</span><b>玻璃弹窗</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/09-lock-screen-lg.webp" srcset="assets/opt/09-lock-screen-sm.webp 360w, assets/opt/09-lock-screen-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="锁屏时钟 — Android 6 实机截图"></div>
+          <figcaption><span>08</span><b>锁屏时钟</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/10-glass-playground-lg.webp" srcset="assets/opt/10-glass-playground-sm.webp 360w, assets/opt/10-glass-playground-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="玻璃实验场 — Android 6 实机截图"></div>
+          <figcaption><span>09</span><b>玻璃实验场</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/12-adaptive-luminance-lg.webp" srcset="assets/opt/12-adaptive-luminance-sm.webp 360w, assets/opt/12-adaptive-luminance-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="自适应亮度 — Android 6 实机截图"></div>
+          <figcaption><span>10</span><b>自适应亮度</b><em>浅色</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/15-magnifier-lg.webp" srcset="assets/opt/15-magnifier-sm.webp 360w, assets/opt/15-magnifier-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="放大镜编辑 — Android 6 实机截图"></div>
+          <figcaption><span>11</span><b>放大镜编辑</b><em>选区</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/16-magnifier-lens-lg.webp" srcset="assets/opt/16-magnifier-lens-sm.webp 360w, assets/opt/16-magnifier-lens-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="放大镜透镜 — Android 6 实机截图"></div>
+          <figcaption><span>12</span><b>放大镜透镜</b><em>透镜</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/17-magnifier-toolbar-lg.webp" srcset="assets/opt/17-magnifier-toolbar-sm.webp 360w, assets/opt/17-magnifier-toolbar-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="选区工具条 — Android 6 实机截图"></div>
+          <figcaption><span>13</span><b>选区工具条</b><em>工具条</em></figcaption>
+        </figure>
+        <figure class="snap">
+          <div class="snap-img"><img src="assets/opt/01-home-global-background-lg.webp" srcset="assets/opt/01-home-global-background-sm.webp 360w, assets/opt/01-home-global-background-lg.webp 640w" sizes="(max-width:760px) 68vw, 240px" width="640" height="1370" loading="lazy" decoding="async" alt="全局同背景 — Android 6 实机截图"></div>
+          <figcaption><span>14</span><b>全局同背景</b><em>浅色</em></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec manifest" id="manifest">
+    <div class="wrap man-grid">
+      <aside class="man-side">
+        <p class="sec-no">04 / MANIFEST</p>
+        <h2>构建信息，<br>逐项可核对。</h2>
+        <div class="stamp" aria-hidden="true">VERIFIED<small>SHA-256 · v2</small></div>
+        <p>包名、版本、工具链、依赖和 APK 校验值全部摊开写；点一下复制按钮，就能把 SHA-256 带走核对。</p>
+      </aside>
+      <div class="man-body">
+        <div class="man-table">
+          <div class="mrow"><span class="mk">01 / 包名</span><span class="mv"><code>com.androidliquidglass.api23</code></span></div>
+          <div class="mrow"><span class="mk">02 / 版本</span><span class="mv"><code>1.0.0</code> · versionCode 1</span></div>
+          <div class="mrow"><span class="mk">03 / 签名</span><span class="mv">APK Signature Scheme v2</span></div>
+          <div class="mrow"><span class="mk">04 / 系统</span><span class="mv">Android 6.0+ · minSdk 23 · targetSdk 37 · compileSdk 37</span></div>
+          <div class="mrow"><span class="mk">05 / 工具链</span><span class="mv">AGP 9.3.2 · Kotlin 2.4.10 · Compose 1.12.0 · Gradle 9.9.3 · JDK 17</span></div>
+          <div class="mrow"><span class="mk">06 / 核心依赖</span><span class="mv">backdrop（CPU 分支）· shapes 1.2.1 · Compose Multiplatform 1.12.0 · wasmJs</span></div>
+          <div class="mrow"><span class="mk">07 / SHA-256</span><span class="mv"><code class="sha">ebbbb0795d5da2febd75ead0a3343bdd8c4ffaa141628387f60a77fd04d3515a</code><button class="copy" type="button" data-copy="ebbbb0795d5da2febd75ead0a3343bdd8c4ffaa141628387f60a77fd04d3515a">复制</button></span></div>
+          <div class="mrow"><span class="mk">08 / 源码包</span><span class="mv"><code>AndroidLiquidGlass-API23-main.zip</code> · 标准 ZIP，解压即用</span></div>
+        </div>
+        <div class="notes">
+          <div class="note reveal">
+            <h3>运行前提</h3>
+            <ul>
+              <li>支持 <b>Android 6.0（API 23）及以上</b>，安装时允许“安装未知应用”即可。</li>
+              <li>不依赖 <b>Root / Xposed / 第三方特权服务</b>，液态玻璃全部由 App 内置 CPU 管线计算。</li>
+              <li>网页版建议用新版 Chrome / Edge / Safari，首次打开会下载 WASM 并写入缓存。</li>
+            </ul>
+          </div>
+          <div class="note alt reveal">
+            <h3>关于折射</h3>
+            <ul>
+              <li><code>lens()</code> 的 CPU 版用 SDF + 双线性采样逐像素算，<b>不调用 AGSL / RuntimeShader</b>，所以 Android 6.0 也有边缘折射。</li>
+              <li><b>Android 13+ 保留原版 GPU 管线</b>；6.0–12L 自动切换 CPU 软件渲染，参数保持一致。</li>
+              <li>网页版下载完成后刷新会直接复用本地缓存，不再重复下载。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" id="download">
+    <div class="wrap">
+      <p class="sec-no light">05 / DOWNLOAD</p>
+      <h2>把 Android 6，<br>也变成<em>液态玻璃</em>。</h2>
+      <p class="final-sub">APK 约 1.3 MB · 网页版零安装 · 源码标准 ZIP</p>
+      <div class="actions center">
+        <a class="lgbtn lgbtn-lime" data-tone="lime" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/releases/download/v1.0.0/AndroidLiquidGlass-API23.apk" download><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></svg>下载 APK · 1.0.0</span></a>
+        <a class="lgbtn lgbtn-light" data-tone="light" href="https://omg17639303359.github.io/AndroidLiquidGlass-API23/" target="_blank" rel="noopener noreferrer"><span class="lg-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>网页版 · 在线体验 ↗</span></a>
+        <a class="lgbtn lgbtn-light" data-tone="light" href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23/archive/refs/heads/main.zip" download="AndroidLiquidGlass-API23-main.zip"><span class="lg-label">下载完整源码 · ZIP</span></a>
+      </div>
+      <p class="final-meta">Android 6.0+ · v2 签名 · 无需 Root / Xposed / 第三方特权服务</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <span class="foot-mark">LG:23</span>
+      <p><b>AndroidLiquidGlass-API23 1.0.0</b><br>2026.12 开源发布 · Apache 2.0</p>
+    </div>
+    <p class="foot-credit">上游玻璃组件 Kyant0 / AndroidLiquidGlass<br>本分支由 OMG17639303359 维护</p>
+    <div class="foot-links">
+      <a href="https://github.com/OMG17639303359/AndroidLiquidGlass-API23" target="_blank" rel="noopener noreferrer">去 GitHub 点个 Star ↗</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  'use strict';
+  var doc = document, root = doc.documentElement;
+  root.classList.add('js');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function(s,c){return (c||doc).querySelector(s);};
+  var $$ = function(s,c){return Array.prototype.slice.call((c||doc).querySelectorAll(s));};
+  function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+
+  /* progress + nav */
+  var bar = $('#progress'), links = $$('.head nav a'), secs = $$('#why,#modules,#shots,#manifest');
+  var queued = false;
+  function sync(){
+    var y = window.pageYOffset || root.scrollTop;
+    var max = root.scrollHeight - window.innerHeight;
+    if (bar) bar.style.transform = 'scaleX(' + (max > 0 ? clamp(y/max,0,1).toFixed(4) : '0') + ')';
+    var cur = '';
+    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 150) cur = s.id; });
+    links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#' + cur); });
+    queued = false;
+  }
+  function onScroll(){ if (!queued){ queued = true; requestAnimationFrame(sync); } }
+  addEventListener('scroll', onScroll, {passive:true});
+  addEventListener('resize', onScroll);
+  sync();
+
+  /* reveal */
+  var rev = $$('.reveal');
+  if (!('IntersectionObserver' in window) || reduce){
+    rev.forEach(function(el){el.classList.add('in');});
+  } else {
+    var io = new IntersectionObserver(function(ents){
+      ents.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, {threshold:.08, rootMargin:'0px 0px -5% 0px'});
+    rev.forEach(function(el){io.observe(el);});
+  }
+
+  /* counters */
+  var nums = $$('.num[data-count]');
+  function runNum(el){
+    var target = parseInt(el.getAttribute('data-count'),10) || 0;
+    var suffix = el.getAttribute('data-suffix') || '';
+    if (reduce){ el.textContent = target + suffix; return; }
+    var start = performance.now(), dur = 950;
+    (function tick(now){
+      var k = clamp((now - start)/dur, 0, 1), e = 1 - Math.pow(1-k,3);
+      el.textContent = Math.round(target*e) + suffix;
+      if (k < 1) requestAnimationFrame(tick);
+    })(performance.now());
+  }
+  if (nums.length){
+    if ('IntersectionObserver' in window){
+      var cio = new IntersectionObserver(function(ents){
+        ents.forEach(function(en){ if (en.isIntersecting){ runNum(en.target); cio.unobserve(en.target); } });
+      }, {threshold:.5});
+      nums.forEach(function(el){cio.observe(el);});
+    } else nums.forEach(runNum);
+  }
+
+  /* module filter */
+  var chips = $$('.chipf'), mods = $$('.mod'), capCount = $('#capCount');
+  chips.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var f = btn.getAttribute('data-filter'), shown = 0;
+      chips.forEach(function(b){ b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      mods.forEach(function(m){
+        var ok = f === 'all' || m.getAttribute('data-cat') === f;
+        m.hidden = !ok;
+        if (ok) shown++;
+      });
+      if (capCount) capCount.textContent = (shown < 10 ? '0' : '') + shown + ' / 08';
+    });
+  });
+
+  /* reel arrows */
+  var reel = $('#reel');
+  if (reel){
+    function step(dir){
+      var first = reel.querySelector('.snap');
+      var w = first ? first.getBoundingClientRect().width + 18 : 280;
+      reel.scrollBy({left: dir*w, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    var pv = $('#reelPrev'), nx = $('#reelNext');
+    if (pv) pv.addEventListener('click', function(){step(-1);});
+    if (nx) nx.addEventListener('click', function(){step(1);});
+  }
+
+  /* copy SHA */
+  var toastEl = $('#toast'), toastTimer = 0;
+  function toast(msg){
+    if (!toastEl) return;
+    toastEl.textContent = msg; toastEl.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){toastEl.classList.remove('on');}, 2100);
+  }
+  function copyText(txt){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(txt);
+    }
+    return new Promise(function(res, rej){
+      var ta = doc.createElement('textarea'); ta.value = txt; ta.style.cssText='position:fixed;top:-999px;opacity:0';
+      doc.body.appendChild(ta); ta.select();
+      try { doc.execCommand('copy') ? res() : rej(); } catch(e){ rej(e); }
+      doc.body.removeChild(ta);
+    });
+  }
+  $$('.copy[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var txt = btn.getAttribute('data-copy');
+      copyText(txt).then(function(){
+        toast('SHA-256 已复制');
+        var old = btn.textContent; btn.textContent = '已复制';
+        setTimeout(function(){ btn.textContent = old; }, 1600);
+      }).catch(function(){ toast('复制失败，请手动选择文本'); });
+    });
+  });
+
+  /* ================= lightweight liquid-glass buttons =================
+     Each button is rendered into a small canvas: capsule SDF, chromatic
+     edge displacement sampled from a viewport colour field, frosted body,
+     top specular + bottom inner shadow. On press the glass bends more. */
+  var amb = {w:96,h:64,data:null};
+  function buildAmbient(){
+    var cw = amb.w, ch = amb.h, arr = new Uint8ClampedArray(cw*ch*3);
+    var blobs = [
+      [0.08, 0.28, 0.22, [31,60,255]],
+      [0.92, 0.12, 0.20, [200,255,61]],
+      [0.82, 0.80, 0.21, [255,92,58]],
+      [0.30, 0.86, 0.20, [107,77,255]],
+      [0.52, 0.46, 0.16, [18,184,166]]
+    ];
+    for (var y=0;y<ch;y++){
+      for (var x=0;x<cw;x++){
+        var u=x/cw, v=y/ch;
+        var r=243, g=240, b=232;
+        for (var i=0;i<blobs.length;i++){
+          var bl=blobs[i], dx=u-bl[0], dy=(v-bl[1])*1.35;
+          var w=Math.exp(-(dx*dx+dy*dy)/(2*bl[2]*bl[2])) * 0.78;
+          r += (bl[3][0]-r)*w; g += (bl[3][1]-g)*w; b += (bl[3][2]-b)*w;
+        }
+        // diagonal coloured bands so refraction is visible at the rim
+        var band = 0.5 + 0.5*Math.sin((u*7.5 + v*10.5)*2.2);
+        r += (255-r)*0.10*band; g += (184-g)*0.08*(1-band); b += (61-b)*0.08*band;
+        var idx=(y*cw+x)*3;
+        arr[idx]=clamp(r,0,255); arr[idx+1]=clamp(g,0,255); arr[idx+2]=clamp(b,0,255);
+      }
+    }
+    amb.data = arr;
+  }
+  buildAmbient();
+  function sampleAmb(x,y){
+    var u = x / Math.max(1, window.innerWidth), v = y / Math.max(1, window.innerHeight);
+    var ix = clamp(Math.floor(u*(amb.w-1)),0,amb.w-1), iy = clamp(Math.floor(v*(amb.h-1)),0,amb.h-1);
+    var i = (iy*amb.w+ix)*3;
+    return [amb.data[i], amb.data[i+1], amb.data[i+2]];
+  }
+  function sstep(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
+
+  var glassButtons = [];
+  function drawGlass(inst, press, gx, gy){
+    var el = inst.el, canvas = inst.canvas, rect = inst.rect;
+    if (!rect || rect.width < 4 || rect.height < 4) return;
+    var cw = Math.max(8, Math.ceil(rect.width/2)), ch = Math.max(6, Math.ceil(rect.height/2));
+    if (canvas.width !== cw || canvas.height !== ch){ canvas.width = cw; canvas.height = ch; }
+    var ctx = canvas.getContext('2d');
+    var img = ctx.createImageData(cw, ch), out = img.data;
+    var W = rect.width, H = rect.height, R = H/2, cx = W/2, cy = H/2;
+    var tone = el.getAttribute('data-tone') || 'dark';
+    var tint = tone === 'dark' ? [14,16,24] : (tone === 'lime' ? [200,255,61] : [255,255,255]);
+    var ta = tone === 'dark' ? 0.58 : (tone === 'lime' ? 0.72 : 0.46);
+    var px0 = rect.left + (window.pageXOffset || 0), py0 = rect.top + (window.pageYOffset || 0);
+    var bendMax = (tone === 'dark' ? 17 : 21) * (1 + 0.9*press);
+    for (var y=0;y<ch;y++){
+      for (var x=0;x<cw;x++){
+        var lx = x*2 + 1, ly = y*2 + 1;
+        // capsule SDF: distance to horizontal segment (cx-halfLen .. cx+halfLen, cy)
+        var qx = Math.max(Math.abs(lx-cx) - (W/2 - R), 0);
+        var qy = ly - cy;
+        var len = Math.sqrt(qx*qx + qy*qy);
+        var d = len - R;
+        var alpha = sstep(0.65, -0.65, d);
+        var o = (y*cw+x)*4;
+        if (alpha <= 0.001) continue;
+        var inner = clamp(-d / Math.max(8, H*0.33), 0, 1);
+        var bend = Math.pow(1 - inner, 2.1) * bendMax;
+        // outward normal of capsule
+        var nx, ny;
+        if (len > 0.001){ nx = qx>0.001 ? (Math.sign(lx-cx)*qx + 0) / len : 0; ny = qy / len; }
+        else { nx = 0; ny = -1; }
+        if (qx <= 0.001 && Math.abs(qy) < 0.001){ nx = 0; ny = -1; }
+        var vx = rect.left + lx, vy = rect.top + ly;
+        var disp = (inner < 0.98) ? bend : 0;
+        var sx = vx + nx*disp, sy = vy + ny*disp;
+        // chromatic sampling: R/G/B slightly different bend
+        var cr = sampleAmb(sx - nx*1.6, sy - ny*1.6);
+        var cg = sampleAmb(sx, sy);
+        var cb = sampleAmb(sx + nx*1.8, sy + ny*1.8);
+        var r = cr[0]*(1-ta) + tint[0]*ta;
+        var g = cg[1]*(1-ta) + tint[1]*ta;
+        var b = cb[2]*(1-ta) + tint[2]*ta;
+        // cool edge fringe / warm edge fringe from RGB separation
+        if (tone !== 'lime'){
+          r += (cr[0]-cg[0]) * 0.22;
+          b += (cb[2]-cg[2]) * 0.22;
+        }
+        // top-left specular sweep
+        var spec = sstep(H*0.62, -H*0.15, ly) * sstep(W*0.72, 0, lx) * 0.26;
+        // moving pointer glint
+        if (gx != null){
+          var dgx = lx-gx, dgy = ly-gy;
+          spec += Math.exp(-(dgx*dgx+dgy*dgy)/(2*(H*0.55)*(H*0.55))) * 0.22 * (0.4+press*0.6);
+        }
+        // crisp inner rim
+        var rim = sstep(2.4, 0.2, -d) * 0.5;
+        var bottomShade = sstep(H*0.42, H*0.52, ly) * rim * (tone==='dark' ? 0.35 : 0.28);
+        var add = tone === 'dark' ? (spec*235 + rim*255) : (spec*255 + rim*255);
+        r = r*(1-rim*0.55) + add*0.55;
+        g = g*(1-rim*0.55) + add*0.55;
+        b = b*(1-rim*0.55) + add*0.55;
+        if (tone === 'dark'){
+          r -= bottomShade*120; g -= bottomShade*120; b -= bottomShade*120;
+        }
+        out[o] = clamp(r,0,255);
+        out[o+1] = clamp(g,0,255);
+        out[o+2] = clamp(b,0,255);
+        out[o+3] = alpha * 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function measureGlass(inst){
+    var r = inst.el.getBoundingClientRect();
+    inst.rect = {left:r.left, top:r.top, width:r.width, height:r.height};
+  }
+  function initGlass(el){
+    if (el.__lg) return;
+    var canvas = doc.createElement('canvas');
+    canvas.className = 'lgfx'; canvas.setAttribute('aria-hidden','true');
+    el.insertBefore(canvas, el.firstChild);
+    var inst = {el:el, canvas:canvas, rect:null, press:0, tp:0, raf:0, last:0, gx:null, gy:null, active:false, pid:null};
+    el.__lg = inst; glassButtons.push(inst);
+    measureGlass(inst); drawGlass(inst, 0, null, null);
+    function kick(){ if (!inst.raf){ inst.last = performance.now(); inst.raf = requestAnimationFrame(function step(now){
+      var dt = Math.min(0.05, (now - inst.last)/1000); inst.last = now;
+      // spring toward tp
+      var k = 190, c = 17;
+      var acc = (inst.tp - inst.press)*k - (inst.vel||0)*c;
+      inst.vel = (inst.vel||0) + acc*dt;
+      inst.press += inst.vel*dt;
+      drawGlass(inst, clamp(inst.press,0,1.2), inst.gx, inst.gy);
+      if (Math.abs(inst.tp-inst.press) < 0.002 && Math.abs(inst.vel||0) < 0.01){
+        inst.press = inst.tp; inst.vel = 0; inst.raf = 0; drawGlass(inst, inst.press, inst.gx, inst.gy);
+      } else inst.raf = requestAnimationFrame(step);
+    }); } }
+    if (reduce) return;
+    el.addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      inst.active = true; inst.pid = e.pointerId; inst.tp = 1;
+      measureGlass(inst);
+      var r = inst.rect; inst.gx = (e.clientX - r.left); inst.gy = (e.clientY - r.top);
+      try { el.setPointerCapture(e.pointerId); } catch(_){}
+      kick();
+    });
+    el.addEventListener('pointermove', function(e){
+      if (!inst.active || e.pointerId !== inst.pid) return;
+      inst.gx = e.clientX - inst.rect.left; inst.gy = e.clientY - inst.rect.top; kick();
+    });
+    function up(e){
+      if (!inst.active || (e && e.pointerId !== inst.pid)) return;
+      inst.active = false; inst.pid = null; inst.tp = 0; inst.gx = null; inst.gy = null; kick();
+    }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', function(){ if (!inst.active){ inst.gx = null; inst.gy = null; drawGlass(inst, inst.press, null, null); } });
+  }
+  $$('.lgbtn').forEach(initGlass);
+  var rz; addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){
+    glassButtons.forEach(function(inst){ measureGlass(inst); drawGlass(inst, inst.press, null, null); });
+  }, 120); });
+  addEventListener('load', function(){ glassButtons.forEach(function(inst){ measureGlass(inst); drawGlass(inst, inst.press, null, null); }); });
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function(){ glassButtons.forEach(function(inst){ measureGlass(inst); drawGlass(inst, inst.press, null, null); }); });
+})();
+</script>
+</body>
+</html>
